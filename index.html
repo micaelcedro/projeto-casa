@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Casa térrea | Maquete 3D com closet</title>
+<title>Casa térrea | Maquete 3D com entorno real</title>
 <style>
 :root{--background:#f9faf9;--foreground:#203333;--border:#d5ddda;--primary:#214b45;--primary-foreground:#fff;--muted-foreground:#647372;color-scheme:light}
 *{box-sizing:border-box}
@@ -28,7 +28,7 @@ footer{font-size:12px;color:var(--muted-foreground);margin:9px 0 0}
 </head>
 <body>
 <main>
-<header><h1>Casa térrea · Maquete 3D</h1><p>10 × 45 m · 4 quartos · Suíte com closet</p></header>
+<header><h1>Casa térrea · Maquete 3D</h1><p>10 × 45 m · 4 quartos · Suíte com closet · Entorno baseado nas fotos</p></header>
 <nav style="display:flex;gap:8px;margin-bottom:8px" aria-label="Seções"><button class="btn btn-primary" id="tabModel" type="button">Maquete 3D</button><button class="btn" id="tabBudget" type="button">Orçamento da obra</button></nav><section id="budgetPanel" hidden><iframe title="Simulador de orçamento" style="width:100%;height:1500px;border:0;border-radius:12px" srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;pt-BR&quot;&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;title&gt;Orçamento da casa — Cajamar&lt;/title&gt;&lt;style&gt;
 *{box-sizing:border-box}body{font:16px system-ui;color:#24342e;background:#f3f5f2;margin:0}main{max-width:960px;margin:auto;padding:24px}section{background:white;border:1px solid #dce3dd;border-radius:12px;padding:22px;margin:18px 0}h1{font-size:30px}h2{font-size:20px}small{color:#52645a}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:12px 5px;border-bottom:1px solid #e3e8e3}td:last-child,th:last-child{text-align:right}input{width:120px;max-width:100%;padding:8px;border:1px solid #aab9ae;border-radius:5px;font:inherit;text-align:right}button,select{font:inherit;padding:9px;border:1px solid #aab9ae;border-radius:6px;background:white}strong.total{font-size:36px;color:#245d43} .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.metric{background:#eef3ef;padding:14px;border-radius:8px}@media print{button,select{display:none}body{background:white}section{break-inside:avoid}}
 &lt;/style&gt;&lt;main&gt;&lt;small&gt;ESTUDO PRELIMINAR · DEZEMBRO 2026&lt;/small&gt;&lt;h1&gt;Orçamento de construção — Cajamar/SP&lt;/h1&gt;&lt;p&gt;Casa térrea em bairro comum, terreno próprio, com quatro dormitórios, closet, escritório, garagem tripla, varanda gourmet e piscina em L.&lt;/p&gt;&lt;section class=&quot;grid&quot;&gt;&lt;div class=&quot;metric&quot;&gt;Terreno&lt;br&gt;&lt;b&gt;450 m²&lt;/b&gt;&lt;/div&gt;&lt;div class=&quot;metric&quot;&gt;Casa fechada&lt;br&gt;&lt;b&gt;165,2 m²&lt;/b&gt;&lt;/div&gt;&lt;div class=&quot;metric&quot;&gt;Área coberta total&lt;br&gt;&lt;b&gt;244,7 m²&lt;/b&gt;&lt;/div&gt;&lt;/section&gt;&lt;section&gt;&lt;h2&gt;Simulador de orçamento&lt;/h2&gt;&lt;p&gt;Escolha um cenário ou edite os valores em reais. Materiais e mão de obra estão incluídos nas etapas.&lt;/p&gt;&lt;select id=&quot;scenario&quot;&gt;&lt;option value=&quot;0&quot;&gt;Econômico — contratação direta&lt;/option&gt;&lt;option value=&quot;1&quot; selected&gt;Padrão médio&lt;/option&gt;&lt;option value=&quot;2&quot;&gt;Acabamento superior&lt;/option&gt;&lt;/select&gt; &lt;button onclick=&quot;window.print()&quot;&gt;Imprimir / salvar PDF&lt;/button&gt;&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Etapa&lt;/th&gt;&lt;th&gt;Valor (R$)&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody id=&quot;rows&quot;&gt;&lt;/tbody&gt;&lt;/table&gt;&lt;p&gt;Reserva para imprevistos (%) &lt;input id=&quot;reserve&quot; type=&quot;number&quot; min=&quot;0&quot; value=&quot;10&quot;&gt;&lt;/p&gt;&lt;p&gt;&lt;label&gt;&lt;input id=&quot;furniture&quot; type=&quot;checkbox&quot; style=&quot;width:auto&quot;&gt; Incluir móveis planejados&lt;/label&gt; &lt;input id=&quot;furnitureCost&quot; type=&quot;number&quot; min=&quot;0&quot; value=&quot;80000&quot;&gt;&lt;/p&gt;&lt;p&gt;Subtotal: &lt;b id=&quot;sub&quot;&gt;&lt;/b&gt; · Reserva: &lt;b id=&quot;extra&quot;&gt;&lt;/b&gt;&lt;/p&gt;&lt;small&gt;TOTAL ESTIMADO&lt;/small&gt;&lt;br&gt;&lt;strong class=&quot;total&quot; id=&quot;total&quot;&gt;&lt;/strong&gt;&lt;/section&gt;&lt;section&gt;&lt;h2&gt;Premissas e limites&lt;/h2&gt;&lt;p&gt;A rampa permanece incluída na verba de áreas externas. Fundações convencionais pressupostas, sujeitas à sondagem. O desnível real da rua ainda precisa ser medido.&lt;/p&gt;&lt;p&gt;Não inclui aquisição do terreno, financiamento ou móveis soltos. Móveis planejados são opcionais. Valores paramétricos, não cotações locais verificadas; não representam proposta de empreiteiro. Os cenários econômico e superior são simulações ilustrativas, não preços fechados.&lt;/p&gt;&lt;/section&gt;&lt;/main&gt;&lt;script&gt;
@@ -52,17 +52,20 @@ const $=id=&gt;document.getElementById(id),fmt=n=&gt;n.toLocaleString(&quot;pt-B
   </style>
   <div class="model-controls room-controls" aria-label="Visualização por cômodo"><select class="form-select" id="casa3d-room" aria-label="Ambiente"></select><button type="button" class="btn" id="casa3d-focus">Ampliar cômodo</button><button type="button" class="btn" id="casa3d-top">Vista superior</button><button type="button" class="btn" id="casa3d-eye">Vista interna</button><button type="button" class="btn" id="casa3d-back">Casa completa</button></div>
   <div class="model-controls" aria-label="Ângulos da maquete">
-    <button type="button" class="btn btn-primary" data-view="aerial" aria-pressed="true">Aérea 3D</button>
+    <button type="button" class="btn btn-primary" data-view="context" aria-pressed="true">Entorno 3D</button>
+    <button type="button" class="btn" data-view="aerial" aria-pressed="false">Aérea 3D</button>
     <button type="button" class="btn" data-view="plan" aria-pressed="false">Planta</button>
     <button type="button" class="btn" data-view="front" aria-pressed="false">Fachada</button>
     <button type="button" class="btn" data-view="pool" aria-pressed="false">Piscina</button>
     <button type="button" class="btn" data-view="inside" aria-pressed="false">Interior</button>
     <button type="button" class="btn" data-view="suite" aria-pressed="false">Suíte + closet</button>
+    <button type="button" class="btn" data-view="rearphoto" aria-pressed="false">Dos fundos</button>
+    <button type="button" class="btn" data-view="sidephoto" aria-pressed="false">Lateral elevada</button>
   </div>
   <div class="model-controls">
     <label class="model-select">Exibição <select class="form-select" id="casa3d-mode"><option value="cut">Interior aberto</option><option value="walls">Sem cobertura</option><option value="full">Casa completa</option></select></label>
     <label class="form-check"><input class="form-check-input" type="checkbox" id="casa3d-boundary"><span class="form-check-label">Muros</span></label>
-    <label class="form-check"><input class="form-check-input" type="checkbox" id="casa3d-neighbors"><span class="form-check-label">Vizinhos</span></label>
+    <label class="form-check"><input class="form-check-input" type="checkbox" id="casa3d-neighbors" checked><span class="form-check-label">Entorno real</span></label>
     <label class="form-check"><input class="form-check-input" id="casa3d-label" type="checkbox" checked><span class="form-check-label">Nomes e medidas</span></label>
     <label class="form-check"><input class="form-check-input" id="casa3d-water" type="checkbox" checked><span class="form-check-label">Água</span></label>
   </div>
@@ -143,8 +146,96 @@ const $=id=&gt;document.getElementById(id),fmt=n=&gt;n.toLocaleString(&quot;pt-B
     group='boundary';box(0,0,.03,.2,45,2.6,palette.wall);box(9.8,0,.03,10,45,2.6,palette.wall);box(.2,44.8,.03,9.8,45,2.6,palette.wall);box(0,0,0,.2,.2,2.6,palette.white);box(9.8,0,0,10,.2,2.6,palette.white);for(let x=.23;x<9.77;x+=.16)box(x,.04,.06,x+.045,.12,2.36,"#17191b");for(const z of [.06,1.18,2.34])box(.2,.035,z,9.8,.14,z+.06,"#17191b");
     // Thin boundary outlines for cutaway.
     group='outline';box(0,0,.02,.2,45,.20,palette.wall);box(9.8,0,.02,10,45,.20,palette.wall);box(.2,44.8,.02,9.8,45,.20,palette.wall);
-    // Neighbors, intentionally schematic two-story volumes without landscape.
-    group='neighbors';for(const [x1,x2] of [[-6.4,0],[10,16.4]])for(const [y1,y2] of [[.3,14.8],[15,29.8],[30,44.8]]){box(x1,y1,0,x2,y2,5.85,'#b7b9b5');box(x1-.08,y1-.08,5.85,x2+.08,y2+.08,6.05,'#929b9a');for(let y=y1+2;y<y2-1;y+=4.2){if(x1<0){box(x2-.02,y,3.65,x2+.025,y+1.4,4.85,'#667f85')}else box(x1-.025,y,3.65,x1+.02,y+1.4,4.85,'#667f85')}}
+    // Context reconstructed from seven owner photos. Street = former blue building, Y=0.
+    // LEFT when viewed from street: old yellow building; RIGHT: gray/white slab building.
+    // Volumes, gallery bay widths, roof heights and rear offsets are visual estimates, not surveyed dimensions.
+    group='neighbors';
+    const grayWall='#c3c2b9', grayBand='#a9aaa3', grayShade='#94958f', grayInner='#e2e1d9', yellowWall='#c7b779', yellowDark='#ad9e65', yellowRecess='#d5c799', yellowAwning='#44494a';
+    // Right, gray long concrete building: lower blind wall, recessed upper gallery, piers, flat parapet.
+    const gEnd=32.5, gx=10, gBack=16.1;
+    box(gx,.15,-.08,gBack,gEnd,3.18,grayWall);
+    box(11.22,.15,3.18,gBack,gEnd,5.26,grayInner);
+    box(gx,.15,5.05,gBack,gEnd,5.52,grayBand);
+    box(gx,.15,5.50,gBack,gEnd,6.25,grayWall);
+    box(gx-.02,.10,6.24,gBack+.03,gEnd+.05,6.34,grayShade);
+    box(gx,.15,3.12,11.23,gEnd,3.45,grayBand);
+    // Deep horizontal rectangular balcony recess, repeated square columns; white shutters inset.
+    const bays=[.15,3.20,6.45,9.70,12.95,16.20,19.45,22.70,25.95,29.20,32.5];
+    for(let i=0;i<bays.length;i++){
+      let y=bays[i];box(gx,y-.02,3.45,11.22,y+.27,5.05,grayWall);
+      if(i<bays.length-1){
+        let mid=(y+bays[i+1])/2;
+        if(i!==9){
+          box(11.19,mid-.56,3.66,11.225,mid+.56,4.67,'#535f5f');
+          box(11.17,mid-.61,3.61,11.20,mid+.61,3.67,'#deddd4');
+          box(11.17,mid-.61,4.67,11.20,mid+.61,4.73,'#c2c4c0');
+          box(11.16,mid-.025,3.66,11.19,mid+.025,4.67,'#e5e3d9');
+          for(let z=3.73;z<4.66;z+=.13)box(11.164,mid-.52,z,11.19,mid+.52,z+.028,'#a2aaa7');
+        }
+      }
+    }
+    box(gx,.15,3.45,gBack,.30,5.52,grayWall);box(gx,gEnd-.18,3.45,gBack,gEnd,5.52,grayWall);
+    // Visible tanks near the end of the existing flat roof (blue plastic cylinders).
+    for(const [tx,ty,rad,h] of [[12.2,29.6,.67,.93],[13.65,28.9,.64,.83]]){
+      cylinder(tx,ty,6.34,rad,h,'#235b86',24);
+      cylinder(tx,ty,6.34+h,rad+.06,.08,'#306e99',24);
+      for(const z of [6.55,6.83])cylinder(tx,ty,z,rad+.015,.04,'#31729b',24)
+    }
+    // Grey block boundary continues after the tall building toward the rear, weathered stepped coping.
+    for(let i=0;i<6;i++){
+      let y=32.5+i*2.08,h=2.35-i*.10;
+      box(10.0,y,-.14,10.22,Math.min(y+2.08,45),h,'#aaa39b');
+      box(9.995,y,h-.07,10.25,Math.min(y+2.08,45),h,'#c1b9ae');
+      for(let z=.25;z<h-.1;z+=.27)box(9.997,y,z,10.002,Math.min(y+2.08,45),z+.018,'#918b83')
+    }
+    // Left, taller yellow plaster building with varied parapet, recessed upper gallery and black awnings.
+    const yBlocks=[[0,9.6,5.35],[9.6,23.9,5.95],[23.9,44.65,6.35]];
+    for(const [a,b,h] of yBlocks){
+      box(-5.8,a,-.06,0,b,3.15,yellowWall);
+      box(-5.8,a,3.15,-1.05,b,h-.38,yellowRecess);
+      box(-5.8,a,h-.95,0,b,h,yellowWall);
+      box(-5.84,a,h-.08,.02,b,h+.07,yellowDark);
+      box(-1.05,a,3.15,0,b,3.55,yellowWall);
+      box(-5.8,a,3.55,0,a+.19,h-.95,yellowWall);
+      box(-5.8,b-.19,3.55,0,b,h-.95,yellowWall);
+      for(let yy=a+.35;yy<b-.25;yy+=3.3){
+        let end=Math.min(yy+2.8,b-.18);
+        if(yy+2.8>b-.18){box(-1.05,yy,3.55,0,b-.18,h-.95,yellowWall);continue}
+        box(-1.05,yy,3.55,0,yy+.25,h-.95,yellowWall);
+        box(-1.03,yy+.75,3.60,-.99,end-.38,h-.98,'#555b54');
+        box(-1.01,yy+.75,3.60,-.97,yy+.80,h-.98,'#9b987f');
+      }
+    }
+    // Small windows with projecting dark metal/fabric awnings as seen from the lot, not on the new home.
+    for(const [y,z] of [[3.1,2.58],[8.0,2.68],[15.0,3.15],[22.0,3.23],[28.7,3.42]]){
+      box(-.03,y-.40,z-.80,.018,y+.40,z,'#4e5751');
+      box(-.02,y-.43,z-.84,.025,y+.43,z-.79,'#aaa384');
+      face([[.01,y-.61,z+.25],[.52,y-.61,z+.04],[.52,y+.61,z+.04],[.01,y+.61,z+.25]],yellowAwning);
+      box(.48,y-.61,z-.11,.53,y+.61,z+.04,'#333a39');
+      for(const yy of [y-.42,y+.42])box(.02,yy-.018,z-.42,.44,yy+.018,z-.39,'#3b4240');
+    }
+    // Terracotta perforated screen at rear portion of the yellow facade.
+    box(-.015,36.1,1.45,.025,38.60,3.06,'#794f3d');
+    for(let y=36.12;y<38.58;y+=.28)for(let z=1.47;z<3.04;z+=.28){
+      const y2=Math.min(y+.25,38.58),z2=Math.min(z+.25,3.04);
+      box(.027,y,z,.055,y+.035,z2,'#ae775d');box(.027,y,z,.055,y2,z+.035,'#ae775d');
+      face([[.057,y,z],[.057,y+.038,z],[.057,y2,z2],[.057,y2-.038,z2]],'#ab745b');
+      face([[.058,y,z2],[.058,y+.038,z2],[.058,y2,z],[.058,y2-.038,z]],'#ab745b')
+    }
+    // Restrained procedural streaks and discolored patches, matching the photos' aged plaster.
+    let weatherSeed=427;const rnd=()=>{weatherSeed=(weatherSeed*1664525+1013904223)>>>0;return weatherSeed/4294967296};
+    for(let i=0;i<95;i++){
+      const y=.35+rnd()*31.6,w=.04+rnd()*.18,z=.13+rnd()*2.75,h=.08+rnd()*.42;
+      box(9.993,y,z,9.998,y+w,Math.min(z+h,3.10),['#b0afa7','#b8b6ae','#a5a59e','#ceccc4'][i%4]);
+    }
+    for(let i=0;i<105;i++){
+      const y=.5+rnd()*43.4,w=.06+rnd()*.22,z=.06+rnd()*2.75,h=.08+rnd()*.30;
+      box(.001,y,z,.009,y+w,Math.min(z+h,3.08),['#b9ad7a','#b1a77c','#a9a48a','#cabd8a'][i%4]);
+    }
+    // The large tree, former blue building, shade screens and inflatable pool are removed.
+    // Retain a small conceptual rear context beyond the property line; no surveyed topography.
+    face([[-5.8,45,-.08],[16.1,45,-.08],[16.1,49,-.85],[-5.8,49,-.85]],'#8b9f75');
+    box(-5.8,45,-1.1,-.28,49,-.85,'#a6ad8f');box(10.28,45,-1.1,16.1,49,-.85,'#a6ad8f');
     // Furnished rooms. Furniture is indicative rather than fixed architecture.
     group='furniture';
     function bed(x,y,w,l){box(x,y,.09,x+w,y+l,.36,palette.wood);box(x+.05,y+.06,.36,x+w-.05,y+l-.06,.58,palette.bed);box(x,y+l-.10,.06,x+w,y+l,.96,palette.wood2);box(x+.07,y+.08,.585,x+w-.07,y+l-.58,.65,'#89a3a6');let pw=(w-.19)/2;for(let i=0;i<2;i++)box(x+.06+i*(pw+.07),y+l-.50,.58,x+.06+i*(pw+.07)+pw,y+l-.16,.72,'#fcfcf4')}
@@ -192,8 +283,8 @@ const $=id=&gt;document.getElementById(id),fmt=n=&gt;n.toLocaleString(&quot;pt-B
     // Renderer: true depth-buffered orthographic 3D. Canvas fallback is available on devices without WebGL.
     let gl=null, fallback=null, program=null, buffers={};try{gl=cv.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:false})}catch(e){};
     if(gl){const vs='attribute vec3 aPos;attribute vec3 aCol;uniform vec3 uRight,uUp,uDepth,uTarget;uniform vec2 uScale;varying vec3 vCol;void main(){vec3 p=aPos-uTarget;gl_Position=vec4(dot(p,uRight)*uScale.x,dot(p,uUp)*uScale.y,-dot(p,uDepth)/120.0,1.0);vCol=aCol;}';const fs='precision mediump float;varying vec3 vCol;void main(){gl_FragColor=vec4(vCol,1.0);}';function sh(type,s){const v=gl.createShader(type);gl.shaderSource(v,s);gl.compileShader(v);if(!gl.getShaderParameter(v,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(v));return v}program=gl.createProgram();gl.attachShader(program,sh(gl.VERTEX_SHADER,vs));gl.attachShader(program,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);for(const [k,data] of Object.entries(meshes)){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);buffers[k]={b,n:data.length/6}}}else fallback=cv.getContext('2d');
-    let az=58*Math.PI/180,el=57*Math.PI/180,target=[5,22.5,0],zoom=1,scale=1,baseScale=1,width=0,height=0,dpr=1,selected=null,active='aerial';
-    const presets={aerial:{az:58,el:57,t:[5,22.5,0],span:[-1.6,-3.2,-1.65,11.6,45,4.3]},plan:{az:0,el:90,t:[5,22.5,0],span:[0,-.4,-1.65,10,45,1]},front:{az:-22,el:13,t:[5,3.1,1.35],span:[0,-1.5,-.2,10,7.2,4.3]},pool:{az:160,el:30,t:[5,36.7,1],span:[.1,28.5,-1.4,9.9,45,4.3]},inside:{az:62,el:68,t:[5,17.5,0],span:[1.4,5.5,0,8.6,29.1,1.4]},suite:{az:14,el:82,t:[7,10.5,.35],span:[5.35,7.45,0,8.65,13.50,2.2]}};
+    let az=50*Math.PI/180,el=77*Math.PI/180,target=[5.1,22.5,1.5],zoom=1,scale=1,baseScale=1,width=0,height=0,dpr=1,selected=null,active='context';
+    const presets={context:{az:50,el:77,t:[5.1,22.5,1.5],span:[-5.9,-3.2,-1.65,16.2,46,7.41]},rearphoto:{az:180,el:24,t:[5,31.5,2.4],span:[-.3,24,-1.4,10.3,45,6.4]},sidephoto:{az:-24,el:56,t:[5,23,2.4],span:[-1.8,5.5,0,12.5,45,6.4]},aerial:{az:58,el:57,t:[5,22.5,0],span:[-1.6,-3.2,-1.65,11.6,45,4.3]},plan:{az:0,el:90,t:[5,22.5,0],span:[0,-.4,-1.65,10,45,1]},front:{az:-22,el:13,t:[5,3.1,1.35],span:[0,-1.5,-.2,10,7.2,4.3]},pool:{az:160,el:30,t:[5,36.7,1],span:[.1,28.5,-1.4,9.9,45,4.3]},inside:{az:62,el:68,t:[5,17.5,0],span:[1.4,5.5,0,8.6,29.1,1.4]},suite:{az:14,el:82,t:[7,10.5,.35],span:[5.35,7.45,0,8.65,13.50,2.2]}};
     function axes(){let r=[Math.cos(az),Math.sin(az),0],d=[Math.sin(az)*Math.cos(el),-Math.cos(az)*Math.cos(el),Math.sin(el)],u=cross(d,r);return {r,u,d}}
     function project(p){let {r,u,d}=axes(),q=sub(p,target);return [width/2+dot(q,r)*scale,height/2-dot(q,u)*scale,dot(q,d)]}
     function fit(){const {r,u}=axes(),p=presets[active].span;let maxX=0,maxY=0;for(const x of [p[0],p[3]])for(const y of [p[1],p[4]])for(const z of [p[2],p[5]]){let q=sub([x,y,z],target);maxX=Math.max(maxX,Math.abs(dot(q,r)));maxY=Math.max(maxY,Math.abs(dot(q,u)))}baseScale=Math.min((width-36)/(maxX*2),(height-58)/(maxY*2));scale=baseScale*zoom}
@@ -207,7 +298,13 @@ const $=id=&gt;document.getElementById(id),fmt=n=&gt;n.toLocaleString(&quot;pt-B
       if(names.checked&&(active==='aerial'||active==='plan'||active==='pool')){ctx.font='500 9px system-ui,sans-serif';const dim=(a,b,t)=>{const p=project(a),q=project(b);ctx.strokeStyle='#496268';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();let mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;ctx.fillStyle='#f3f6f4';let tw=ctx.measureText(t).width+8;ctx.fillRect(mx-tw/2,my-8,tw,16);ctx.fillStyle='#31474b';ctx.fillText(t,mx,my)};dim([-.55,0,0],[-.55,45,0],'45,00 m');dim([0,-.45,0],[10,-.45,0],'10,00 m');dim([0,12,.15],[1.5,12,.15],'1,50 m*');dim([8.5,12,.15],[10,12,.15],'1,50 m*');dim([7.5,43.6,.15],[7.5,45,.15],'1,40 m*');dim([1.8,36.1,.15],[1.8,43.6,.15],'7,50 m');dim([1.8,44,.15],[4.8,44,.15],'3,00 m');dim([4.8,35.8,.15],[6.8,35.8,.15],'2,00 m');dim([7.1,36.1,.15],[7.1,38.1,.15],'2,00 m');}
     }
     function resize(){let r=view.getBoundingClientRect();width=r.width;height=r.height;dpr=Math.min(devicePixelRatio||1,2);for(const c of [cv,overlay]){c.width=Math.round(width*dpr);c.height=Math.round(height*dpr)}fit();render()}
-    function setView(k){active=k;let p=presets[k];az=p.az*Math.PI/180;el=p.el*Math.PI/180;target=[...p.t];zoom=1;if(k==='plan'||k==='inside'||k==='suite'){mode.value='cut';boundary.checked=false;neighbors.checked=false;names.checked=true}else if(k==='front'||k==='pool'){mode.value='full';boundary.checked=k==='front';neighbors.checked=false;names.checked=k==='pool'}else{mode.value='cut';boundary.checked=false;neighbors.checked=false;names.checked=true}root.querySelectorAll('[data-view]').forEach(b=>{const yes=b.dataset.view===k;b.classList.toggle('btn-primary',yes);b.setAttribute('aria-pressed',String(yes))});fit();render()}
+    function setView(k){active=k;let p=presets[k];az=p.az*Math.PI/180;el=p.el*Math.PI/180;target=[...p.t];zoom=1;
+      if(k==='context'){mode.value='full';boundary.checked=true;neighbors.checked=true;names.checked=false}
+      else if(k==='rearphoto'||k==='sidephoto'){mode.value='full';boundary.checked=false;neighbors.checked=true;names.checked=false}
+      else if(k==='plan'||k==='inside'||k==='suite'){mode.value='cut';boundary.checked=false;neighbors.checked=false;names.checked=true}
+      else if(k==='front'||k==='pool'){mode.value='full';boundary.checked=k==='front';neighbors.checked=true;names.checked=k==='pool'}
+      else{mode.value='cut';boundary.checked=false;neighbors.checked=false;names.checked=true}
+      root.querySelectorAll('[data-view]').forEach(b=>{const yes=b.dataset.view===k;b.classList.toggle('btn-primary',yes);b.setAttribute('aria-pressed',String(yes))});fit();render()}
     root.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));[mode,boundary,neighbors,names,water].forEach(e=>e.addEventListener('change',render));
     const changeZoom=f=>{zoom=Math.max(.48,Math.min(8,zoom*f));render()};$('plus').onclick=()=>changeZoom(1.2);$('minus').onclick=()=>changeZoom(1/1.2);$('fit').onclick=()=>setView(active);
     let pointers=new Map(),moving=false,lastPinch=0,origin=null;function position(e){const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
@@ -223,11 +320,11 @@ const $=id=&gt;document.getElementById(id),fmt=n=&gt;n.toLocaleString(&quot;pt-B
     const originalSetView=setView;setView=function(k){if(k!=='room'){focused=null;selected=null}originalSetView(k)};
     function openRoom(style){focused=rooms[Number(roomSelect.value)];selected=focused;focusStyle=style;let [n,x1,x2,y1,y2]=focused;presets.room={az:style==='top'?0:style==='eye'?0:45,el:style==='top'?90:style==='eye'?12:48,t:[(x1+x2)/2,(y1+y2)/2,style==='eye'?1.4:.65],span:[x1,y1,0,x2,y2,style==='top'?1:3]};rebuildFocus();setView('room');mode.value=style==='eye'?'walls':'cut';if(style==='eye'){names.checked=false;mode.value='cut';}info.textContent=n+' · '+(x2-x1).toFixed(2)+' × '+(y2-y1).toFixed(2)+' m · '+((x2-x1)*(y2-y1)).toFixed(2)+' m²'+(y1>=5.5&&y2<=29.1?' · Pé-direito 3,00 m':'');render()}
     $('focus').onclick=()=>openRoom('orbit');$('top').onclick=()=>openRoom('top');$('eye').onclick=()=>openRoom('eye');$('back').onclick=()=>setView('plan');roomSelect.onchange=()=>openRoom('orbit');cv.addEventListener('dblclick',()=>{if(selected){roomSelect.value=rooms.indexOf(selected);openRoom('orbit')}});
-    new ResizeObserver(resize).observe(view);resize();
+    new ResizeObserver(resize).observe(view);resize();setView('context');
   })();
   </script>
 </div>
-<footer>Estudo conceitual · Medidas nominais, antes do desconto da espessura das paredes. *Recuos medidos até a divisa do terreno. Não é um projeto executivo.</footer>
+<footer>Estudo conceitual · Medidas nominais, antes do desconto da espessura das paredes. *Recuos medidos até a divisa. Entorno reconstruído das fotos: volumes e alturas aproximados; níveis do terreno dependem de levantamento. Não é um projeto executivo.</footer>
 </main>
 </body>
 </html>
