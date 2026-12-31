@@ -109,7 +109,12 @@ const $=id=&gt;document.getElementById(id),fmt=n=&gt;n.toLocaleString(&quot;pt-B
     function cylinder(x,y,z,r,h,c,n=16,axis='z'){const point=(t,a)=>axis==='x'?[x+t,y+r*Math.cos(a),z+r*Math.sin(a)]:[x+r*Math.cos(a),y+r*Math.sin(a),z+t];let bottom=[],top=[];for(let i=0;i<n;i++){bottom.push(point(0,i*2*Math.PI/n));top.push(point(h,i*2*Math.PI/n))}for(let i=0;i<n;i++)face([bottom[i],bottom[(i+1)%n],top[(i+1)%n],top[i]],c);face(top,c)}
     function floor(x1,y1,x2,y2,c,z=.025,tiles=false){flat(x1,y1,x2,y2,z,c);if(tiles){const ga='#d1ccc1';for(let x=x1+.65;x<x2;x+=.65)flat(x-.007,y1,x+.007,y2,z+.002,ga);for(let y=y1+.65;y<y2;y+=.65)flat(x1,y-.007,x2,y+.007,z+.002,ga)}}
     // Site, actual ground and pool recess.
-    box(-.12,-.12,-1.65,10.12,45.12,-1.49,'#aa9e8d');
+    // Tiled top of the base plinth keeps the non-WebGL renderer's depth sorting local.
+    for(let x=-.12;x<10.12;x+=1.2)for(let y=-.12;y<45.12;y+=1.2)flat(x,y,Math.min(x+1.2,10.12),Math.min(y+1.2,45.12),-1.49,'#aa9e8d');
+    face([[-.12,-.12,-1.65],[10.12,-.12,-1.65],[10.12,-.12,-1.49],[-.12,-.12,-1.49]],'#aa9e8d');
+    face([[10.12,-.12,-1.65],[10.12,45.12,-1.65],[10.12,45.12,-1.49],[10.12,-.12,-1.49]],'#aa9e8d');
+    face([[-.12,45.12,-1.65],[-.12,-.12,-1.65],[-.12,-.12,-1.49],[-.12,45.12,-1.49]],'#aa9e8d');
+    face([[10.12,45.12,-1.65],[-.12,45.12,-1.65],[-.12,45.12,-1.49],[10.12,45.12,-1.49]],'#aa9e8d');
     const earth='#cecdc0';
     floor(0,0,10,35.80,earth,0);floor(9,35.80,10,45,earth,0);floor(0,35.80,2.4,39.40,earth,0);floor(0,39.40,4.4,45,earth,0);floor(2.4,39.40,4.4,39.41,earth,0);floor(4.4,44.80,9,45,earth,0);
     // Ground cut perimeter with vertical plinth faces.
@@ -478,7 +483,12 @@ footer{font-size:12px;color:var(--muted-foreground);margin:9px 0 0}
     function cylinder(x,y,z,r,h,c,n=16,axis=&#x27;z&#x27;){const point=(t,a)=&gt;axis===&#x27;x&#x27;?[x+t,y+r*Math.cos(a),z+r*Math.sin(a)]:[x+r*Math.cos(a),y+r*Math.sin(a),z+t];let bottom=[],top=[];for(let i=0;i&lt;n;i++){bottom.push(point(0,i*2*Math.PI/n));top.push(point(h,i*2*Math.PI/n))}for(let i=0;i&lt;n;i++)face([bottom[i],bottom[(i+1)%n],top[(i+1)%n],top[i]],c);face(top,c)}
     function floor(x1,y1,x2,y2,c,z=.025,tiles=false){flat(x1,y1,x2,y2,z,c);if(tiles){const ga=&#x27;#d1ccc1&#x27;;for(let x=x1+.65;x&lt;x2;x+=.65)flat(x-.007,y1,x+.007,y2,z+.002,ga);for(let y=y1+.65;y&lt;y2;y+=.65)flat(x1,y-.007,x2,y+.007,z+.002,ga)}}
     // Site, actual ground and pool recess.
-    box(-.12,-.12,-1.65,10.12,45.12,-1.49,&#x27;#aa9e8d&#x27;);
+    // Tiled top of the base plinth keeps the non-WebGL renderer&#x27;s depth sorting local.
+    for(let x=-.12;x&lt;10.12;x+=1.2)for(let y=-.12;y&lt;45.12;y+=1.2)flat(x,y,Math.min(x+1.2,10.12),Math.min(y+1.2,45.12),-1.49,&#x27;#aa9e8d&#x27;);
+    face([[-.12,-.12,-1.65],[10.12,-.12,-1.65],[10.12,-.12,-1.49],[-.12,-.12,-1.49]],&#x27;#aa9e8d&#x27;);
+    face([[10.12,-.12,-1.65],[10.12,45.12,-1.65],[10.12,45.12,-1.49],[10.12,-.12,-1.49]],&#x27;#aa9e8d&#x27;);
+    face([[-.12,45.12,-1.65],[-.12,-.12,-1.65],[-.12,-.12,-1.49],[-.12,45.12,-1.49]],&#x27;#aa9e8d&#x27;);
+    face([[10.12,45.12,-1.65],[-.12,45.12,-1.65],[-.12,45.12,-1.49],[10.12,45.12,-1.49]],&#x27;#aa9e8d&#x27;);
     const earth=&#x27;#cecdc0&#x27;;
     floor(0,0,10,35.80,earth,0);floor(0,35.80,3.2,45,earth,0);floor(9.8,35.80,10,39.40,earth,0);floor(7.8,39.40,10,45,earth,0);floor(3.2,44.80,7.8,45,earth,0);
     // Ground cut perimeter with vertical plinth faces.
@@ -740,7 +750,7 @@ table(5.30,12.05,2.15,.82);
     let gl=null, fallback=null, program=null, buffers={};try{gl=cv.getContext(&#x27;webgl&#x27;,{antialias:true,alpha:true,premultipliedAlpha:false})}catch(e){};
     if(gl){const vs=&#x27;attribute vec3 aPos;attribute vec3 aCol;uniform vec3 uRight,uUp,uDepth,uTarget;uniform vec2 uScale;varying vec3 vCol;void main(){vec3 p=aPos-uTarget;gl_Position=vec4(dot(p,uRight)*uScale.x,dot(p,uUp)*uScale.y,-dot(p,uDepth)/120.0,1.0);vCol=aCol;}&#x27;;const fs=&#x27;precision mediump float;varying vec3 vCol;void main(){gl_FragColor=vec4(vCol,1.0);}&#x27;;function sh(type,s){const v=gl.createShader(type);gl.shaderSource(v,s);gl.compileShader(v);if(!gl.getShaderParameter(v,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(v));return v}program=gl.createProgram();gl.attachShader(program,sh(gl.VERTEX_SHADER,vs));gl.attachShader(program,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);for(const [k,data] of Object.entries(meshes)){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);buffers[k]={b,n:data.length/6}}}else fallback=cv.getContext(&#x27;2d&#x27;);
     let az=50*Math.PI/180,el=77*Math.PI/180,target=[5.1,22.5,1.5],zoom=1,scale=1,baseScale=1,width=0,height=0,dpr=1,selected=null,active=&#x27;context&#x27;;
-    const presets={access:{az:32,el:51,t:[.9,40.2,1.0],span:[-.2,38.1,0,3.4,42.6,3.1]},context:{az:-50,el:78,t:[5.1,22.5,1.5],span:[-5.9,-3.2,-1.65,16.2,46,7.41]},rearphoto:{az:180,el:24,t:[5,31.5,2.4],span:[-.3,24,-1.4,10.3,45,6.4]},sidephoto:{az:-55,el:66,t:[5,23,2.4],span:[-.5,5.5,0,10.5,45,6.4]},aerial:{az:58,el:57,t:[5,22.5,0],span:[-1.6,-3.2,-1.65,11.6,45,4.3]},plan:{az:0,el:90,t:[5,22.5,0],span:[0,-.4,-1.65,10,45,1]},front:{az:-22,el:13,t:[5,3.1,1.35],span:[0,-1.5,-.2,10,7.2,4.3]},pool:{az:160,el:30,t:[5,36.7,1],span:[.1,28.5,-1.4,9.9,45,4.3]},inside:{az:62,el:68,t:[5,19.05,0],span:[1.4,5.5,0,8.6,32.6,1.4]},suite:{az:14,el:82,t:[5.7,29,.35],span:[3.95,25.15,0,7.45,32.75,2.2]}};
+    const presets={access:{az:32,el:51,t:[.9,40.2,1.0],span:[-.2,38.1,0,3.4,42.6,3.1]},context:{az:-50,el:78,t:[5.1,22.5,1.5],span:[-5.9,-3.2,-1.65,16.2,46,7.41]},rearphoto:{az:180,el:24,t:[5,31.5,2.4],span:[-.3,24,-1.4,10.3,45,6.4]},sidephoto:{az:-55,el:66,t:[5,23,2.4],span:[-.5,5.5,0,10.5,45,6.4]},aerial:{az:58,el:57,t:[5,22.5,0],span:[-1.6,-3.2,-1.65,11.6,45,4.3]},plan:{az:0,el:90,t:[5,22.5,0],span:[0,-.4,-1.65,10,45,1]},front:{az:-22,el:13,t:[5,3.1,1.35],span:[0,-1.5,-.2,10,7.2,4.3]},pool:{az:0,el:72,t:[5,39.0,.5],span:[.1,34.5,-1.4,9.9,45,3.3]},inside:{az:62,el:68,t:[5,19.05,0],span:[1.4,5.5,0,8.6,32.6,1.4]},suite:{az:14,el:82,t:[5.7,29,.35],span:[3.95,25.15,0,7.45,32.75,2.2]}};
     function axes(){let r=[Math.cos(az),Math.sin(az),0],d=[Math.sin(az)*Math.cos(el),-Math.cos(az)*Math.cos(el),Math.sin(el)],u=cross(d,r);return {r,u,d}}
     function project(p){let {r,u,d}=axes(),q=sub(p,target);return [width/2+dot(q,r)*scale,height/2-dot(q,u)*scale,dot(q,d)]}
     function fit(){const {r,u}=axes(),p=presets[active].span;let maxX=0,maxY=0;for(const x of [p[0],p[3]])for(const y of [p[1],p[4]])for(const z of [p[2],p[5]]){let q=sub([x,y,z],target);maxX=Math.max(maxX,Math.abs(dot(q,r)));maxY=Math.max(maxY,Math.abs(dot(q,u)))}baseScale=Math.min((width-36)/(maxX*2),(height-58)/(maxY*2));scale=baseScale*zoom}
