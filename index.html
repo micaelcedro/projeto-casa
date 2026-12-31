@@ -48,6 +48,19 @@ const $=id=&gt;document.getElementById(id),fmt=n=&gt;n.toLocaleString(&quot;pt-B
     #casa3d-model .model-zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:5px;background:var(--background);border-radius:8px;padding:5px}
     #casa3d-model .model-help{position:absolute;left:12px;bottom:12px;pointer-events:none;color:#293f44;background:#f8faf9de;border-radius:5px;padding:5px 8px;font-size:12px;max-width:calc(100% - 155px)}
     #casa3d-model .selection{min-height:1.5em}
+    #casa3d-model .room-visuals{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
+    #casa3d-model .room-visuals.with-photo{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+    #casa3d-model .room-photo{background:#fff;border:1px solid var(--border);border-radius:12px;padding:13px;min-width:0;display:grid;gap:10px}
+    #casa3d-model .room-photo[hidden]{display:none}
+    #casa3d-model .room-photo h2{margin:0;font-size:clamp(18px,2vw,23px);line-height:1.2;color:var(--foreground)}
+    #casa3d-model .photo-meta{font-size:13px;color:var(--muted-foreground);margin:0}
+    #casa3d-model .room-photo-image{width:100%;border-radius:8px;background-color:#e7ece8;background-repeat:no-repeat;background-position:center;background-size:cover;aspect-ratio:1.5;min-height:140px}
+    #casa3d-model .photo-modal{width:min(94vw,970px);max-width:94vw;max-height:94vh;border:1px solid var(--border);border-radius:12px;padding:14px;background:var(--background);color:var(--foreground)}
+    #casa3d-model .photo-modal::backdrop{background:rgba(15,25,25,.65)}
+    #casa3d-model .photo-modal-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px}
+    #casa3d-model .photo-modal .room-photo-image{max-height:74vh;min-height:0;}
+    #casa3d-model .photo-modal h2{font-size:18px;margin:0}
+    @media(max-width:850px){#casa3d-model .room-visuals.with-photo{grid-template-columns:minmax(0,1fr)}#casa3d-model .room-photo{padding:10px}}
     @media(max-width:550px){#casa3d-model .model-view{height:510px}#casa3d-model .model-help{font-size:11px}}
   </style>
   <div class="model-controls room-controls" aria-label="Visualização por cômodo"><select class="form-select" id="casa3d-room" aria-label="Ambiente"></select><button type="button" class="btn" id="casa3d-focus">Ampliar cômodo</button><button type="button" class="btn" id="casa3d-top">Vista superior</button><button type="button" class="btn" id="casa3d-eye">Vista interna</button><button type="button" class="btn" id="casa3d-back">Casa completa</button></div>
@@ -69,8 +82,17 @@ const $=id=&gt;document.getElementById(id),fmt=n=&gt;n.toLocaleString(&quot;pt-B
     <label class="form-check"><input class="form-check-input" id="casa3d-label" type="checkbox" checked><span class="form-check-label">Nomes e medidas</span></label>
     <label class="form-check"><input class="form-check-input" id="casa3d-water" type="checkbox" checked><span class="form-check-label">Água</span></label>
   </div>
+  <div id="casa3d-room-visuals" class="room-visuals">
   <div class="model-view" id="casa3d-view"><canvas id="casa3d-canvas" role="img" aria-label="Maquete tridimensional de casa térrea em terreno de 10 por 45 metros"></canvas><canvas class="model-labels" id="casa3d-overlay" aria-hidden="true"></canvas><div class="model-help">Arraste para girar · roda para zoom · Shift + arraste para mover</div><div class="model-zoom"><button class="btn" type="button" id="casa3d-minus" aria-label="Reduzir zoom">−</button><button class="btn" type="button" id="casa3d-plus" aria-label="Aumentar zoom">+</button><button class="btn" type="button" id="casa3d-fit" aria-label="Enquadrar modelo">⟲</button></div></div>
-  <div class="selection text-small" id="casa3d-info" aria-live="polite">Terreno: 450 m² · Casa fechada: 165,2 m² (área bruta) · Clique em um ambiente para ver as medidas.</div>
+<aside class="room-photo" id="casa3d-photo-panel" hidden aria-live="polite">
+  <div><h2 id="casa3d-photo-title">Visualização realista</h2><p class="photo-meta" id="casa3d-photo-dims"></p></div>
+  <div class="room-photo-image" id="casa3d-photo-image" role="img" aria-label="Perspectiva realista do ambiente"></div>
+  <p class="photo-meta" id="casa3d-photo-note">Perspectiva ilustrativa; consulte a maquete para medidas.</p>
+  <button type="button" class="btn" id="casa3d-photo-open">Ver foto ampliada</button>
+</aside></div>
+<dialog id="casa3d-photo-modal" class="photo-modal"><div class="photo-modal-top"><h2 id="casa3d-photo-modal-title">Foto realista</h2><button type="button" class="btn" id="casa3d-photo-close">Fechar ✕</button></div><div id="casa3d-photo-large" class="room-photo-image" role="img"></div><p class="photo-meta" id="casa3d-photo-modal-dims"></p></dialog>
+  <div class="selection text-small" id="casa3d-info" aria-live="polite">Terreno: 450 m² · Casa fechada: 165,2 m² (área bruta) · Clique em um ambiente para ampliar a planta, ver as medidas e a foto realista.</div>
+  <script src="fotos-projeto-1.js?v=1"></script>
   <script>
   (()=>{
     const root=document.getElementById('casa3d-model'), cv=root.querySelector('#casa3d-canvas'), overlay=root.querySelector('#casa3d-overlay'), ctx=overlay.getContext('2d'), view=root.querySelector('#casa3d-view');
@@ -311,22 +333,31 @@ const $=id=&gt;document.getElementById(id),fmt=n=&gt;n.toLocaleString(&quot;pt-B
     let pointers=new Map(),moving=false,lastPinch=0,origin=null;function position(e){const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
     cv.style.cursor='grab';cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pointers.set(e.pointerId,position(e));origin=position(e);moving=false;cv.style.cursor='grabbing';if(pointers.size===2){let [a,b]=pointers.values();lastPinch=Math.hypot(a[0]-b[0],a[1]-b[1])}});
     cv.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;let p=position(e),q=pointers.get(e.pointerId),dx=p[0]-q[0],dy=p[1]-q[1];pointers.set(e.pointerId,p);if(Math.hypot(p[0]-origin[0],p[1]-origin[1])>3)moving=true;if(pointers.size===2){let [a,b]=pointers.values();let now=Math.hypot(a[0]-b[0],a[1]-b[1]);if(lastPinch>0)changeZoom(now/lastPinch);lastPinch=now;moving=true;return}if(e.shiftKey||e.buttons===2){let {r,u}=axes();target=target.map((v,i)=>v-dx*r[i]/scale+dy*u[i]/scale)}else{az+=dx*.008;el=Math.max(.05,Math.min(Math.PI/2,el+dy*.008))}render()});
-    function selectRoom(p){if(mode.value==='full')return;let {r,u,d}=axes();let q=target.map((v,i)=>v+(p[0]-width/2)/scale*r[i]-(p[1]-height/2)/scale*u[i]);let k=(.05-q[2])/(d[2]||.001),point=q.map((v,i)=>v+k*d[i]);selected=rooms.find(a=>point[0]>=a[1]&&point[0]<=a[2]&&point[1]>=a[3]&&point[1]<=a[4])||null;if(selected){roomSelect.value=rooms.indexOf(selected);let [n,x1,x2,y1,y2]=selected,fmt=n=>n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});info.textContent=`${n} · ${fmt(x2-x1)} × ${fmt(y2-y1)} m · ${fmt((x2-x1)*(y2-y1))} m² (nominais)`}else info.textContent='Terreno: 450 m² · Casa fechada: 165,2 m² (área bruta).';render()}
+    function selectRoom(p){if(mode.value==='full')return;let {r,u,d}=axes();let q=target.map((v,i)=>v+(p[0]-width/2)/scale*r[i]-(p[1]-height/2)/scale*u[i]);let k=(.05-q[2])/(d[2]||.001),point=q.map((v,i)=>v+k*d[i]);selected=rooms.find(a=>point[0]>=a[1]&&point[0]<=a[2]&&point[1]>=a[3]&&point[1]<=a[4])||null;if(selected){roomSelect.value=rooms.indexOf(selected);let [n,x1,x2,y1,y2]=selected,fmt=n=>n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});info.textContent=`${n} · ${fmt(x2-x1)} × ${fmt(y2-y1)} m · ${fmt((x2-x1)*(y2-y1))} m² (nominais)`;if(!focused){openRoom('orbit');return}showRoomPhoto(selected)}else info.textContent='Terreno: 450 m² · Casa fechada: 165,2 m² (área bruta).';render()}
     cv.addEventListener('pointerup',e=>{if(!moving&&pointers.size===1)selectRoom(position(e));pointers.delete(e.pointerId);lastPinch=0;cv.style.cursor='grab'});cv.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);lastPinch=0;cv.style.cursor='grab'});cv.addEventListener('contextmenu',e=>e.preventDefault());cv.addEventListener('wheel',e=>{e.preventDefault();changeZoom(Math.exp(-e.deltaY*.0014))},{passive:false});
+    let currentPhoto=null, currentPhotoRoom=null;
+    const photoPanel=$('photo-panel'), photoWrap=$('room-visuals'), photoImg=$('photo-image'), photoModal=$('photo-modal');
+    function fmtPhoto(n){return n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}
+    function paintPhoto(el,entry,room){el.setAttribute('aria-label','Imagem ilustrativa de '+room[0]);el.style.aspectRatio=String(entry.ratio||1.5);el.style.backgroundImage='url("'+entry.url+'")';if(Number.isInteger(entry.tile)){el.style.backgroundSize='200% 200%';el.style.backgroundPosition=(entry.tile%2?'100%':'0%')+' '+(entry.tile>=2?'100%':'0%')}else{el.style.backgroundSize='cover';el.style.backgroundPosition='center'}}
+    function showRoomPhoto(r){const e=window.CASA_ROOM_PHOTOS?.[r[0]];if(!e){hideRoomPhoto();return}currentPhoto=e;currentPhotoRoom=r;const w=r[2]-r[1],l=r[4]-r[3];$('photo-title').textContent=r[0]+' · Foto realista';$('photo-dims').textContent=fmtPhoto(w)+' × '+fmtPhoto(l)+' m · '+fmtPhoto(w*l)+' m² (nominais)';$('photo-note').textContent=e.note||'Simulação realista do ambiente; mobiliário e acabamentos ilustrativos. Confira medidas na maquete.';paintPhoto(photoImg,e,r);photoPanel.hidden=false;photoWrap.classList.add('with-photo');}
+    function hideRoomPhoto(){currentPhoto=null;currentPhotoRoom=null;photoPanel.hidden=true;photoWrap.classList.remove('with-photo');if(photoModal.open)photoModal.close()}
+    $('photo-open').onclick=()=>{if(!currentPhoto||!currentPhotoRoom)return;paintPhoto($('photo-large'),currentPhoto,currentPhotoRoom);$('photo-modal-title').textContent=currentPhotoRoom[0]+' · Foto realista';$('photo-modal-dims').textContent=$('photo-dims').textContent;if(typeof photoModal.showModal==='function')photoModal.showModal();else photoModal.setAttribute('open','')};
+    $('photo-close').onclick=()=>{if(typeof photoModal.close==='function')photoModal.close();else photoModal.removeAttribute('open')};
+    photoModal.addEventListener('click',e=>{if(e.target===photoModal)photoModal.close()});
     let focused=null, focusStyle='orbit', focusGroups=[];
     const roomSelect=$('room'); rooms.forEach((r,i)=>{let o=document.createElement('option');o.value=i;o.textContent=r[0];roomSelect.appendChild(o)});
     function clipPoly(p,axis,limit,sign){let out=[];for(let i=0;i<p.length;i++){let a=p[i],b=p[(i+1)%p.length],da=(a[axis]-limit)*sign,db=(b[axis]-limit)*sign;if(da>=0)out.push(a);if((da>=0)!=(db>=0)){let t=da/(da-db);out.push(a.map((v,j)=>v+(b[j]-v)*t))}}return out}
     function rebuildFocus(){if(!focused)return;let [n,x1,x2,y1,y2]=focused;focusGroups=[];for(const k of ['base','furniture','cars','columns','cut','walls','water']){let key='focus_'+k,fs=[],data=[];for(const f of faces[k]||[]){let p=f.p;for(const [a,l,sg] of [[0,x1-.08,1],[0,x2+.08,-1],[1,y1-.08,1],[1,y2+.08,-1]]){if(!p.length)break;p=clipPoly(p,a,l,sg)}if(p.length<3)continue;let c=f.c;fs.push({p,c});for(let i=1;i<p.length-1;i++)for(const v of [p[0],p[i],p[i+1]])data.push(...v,...c)}faces[key]=fs;if(gl){if(buffers[key])gl.deleteBuffer(buffers[key].b);let b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);buffers[key]={b,n:data.length/6}}focusGroups.push(key)}}
     const originalVisible=visible;visible=function(){if(!focused)return originalVisible();return focusGroups.filter(k=>k!=='focus_'+(mode.value==='cut'?'walls':'cut')&&(water.checked||k!=='focus_water'))};
-    const originalSetView=setView;setView=function(k){if(k!=='room'){focused=null;selected=null}originalSetView(k)};
-    function openRoom(style){focused=rooms[Number(roomSelect.value)];selected=focused;focusStyle=style;let [n,x1,x2,y1,y2]=focused;presets.room={az:style==='top'?0:style==='eye'?0:45,el:style==='top'?90:style==='eye'?12:48,t:[(x1+x2)/2,(y1+y2)/2,style==='eye'?1.4:.65],span:[x1,y1,0,x2,y2,style==='top'?1:3]};rebuildFocus();setView('room');mode.value=style==='eye'?'walls':'cut';if(style==='eye'){names.checked=false;mode.value='cut';}info.textContent=n+' · '+(x2-x1).toFixed(2)+' × '+(y2-y1).toFixed(2)+' m · '+((x2-x1)*(y2-y1)).toFixed(2)+' m²'+(y1>=5.5&&y2<=29.1?' · Pé-direito 3,00 m':'');render()}
+    const originalSetView=setView;setView=function(k){if(k!=='room'){focused=null;selected=null;hideRoomPhoto()}originalSetView(k)};
+    function openRoom(style){focused=rooms[Number(roomSelect.value)];selected=focused;focusStyle=style;let [n,x1,x2,y1,y2]=focused;presets.room={az:style==='top'?0:style==='eye'?0:45,el:style==='top'?90:style==='eye'?12:48,t:[(x1+x2)/2,(y1+y2)/2,style==='eye'?1.4:.65],span:[x1,y1,0,x2,y2,style==='top'?1:3]};rebuildFocus();setView('room');mode.value=style==='eye'?'walls':'cut';if(style==='eye'){names.checked=false;mode.value='cut';}info.textContent=n+' · '+(x2-x1).toFixed(2)+' × '+(y2-y1).toFixed(2)+' m · '+((x2-x1)*(y2-y1)).toFixed(2)+' m²'+(y1>=5.5&&y2<=29.1?' · Pé-direito 3,00 m':'');showRoomPhoto(focused);render()}
     $('focus').onclick=()=>openRoom('orbit');$('top').onclick=()=>openRoom('top');$('eye').onclick=()=>openRoom('eye');$('back').onclick=()=>setView('plan');roomSelect.onchange=()=>openRoom('orbit');cv.addEventListener('dblclick',()=>{if(selected){roomSelect.value=rooms.indexOf(selected);openRoom('orbit')}});
     new ResizeObserver(resize).observe(view);resize();setView('context');
   })();
   </script>
 </div>
 <footer>Estudo conceitual · Medidas nominais, antes do desconto da espessura das paredes. *Recuos medidos até a divisa. Entorno reconstruído das fotos: volumes e alturas aproximados; níveis do terreno dependem de levantamento. Não é um projeto executivo.</footer>
-</section><section id="project2" hidden><iframe id="project2-frame" title="Projeto 2 · Casa em L" style="border:0;width:100%;height:calc(100vh - 100px);min-height:720px;border-radius:10px" data-srcdoc="&lt;!doctype html&gt;
+</section><section id="project2" hidden><iframe id="project2-frame" title="Projeto 2 · Casa em L" style="border:0;width:100%;height:900px;min-height:720px;border-radius:10px" data-srcdoc="&lt;!doctype html&gt;
 &lt;html lang=&quot;pt-BR&quot;&gt;
 &lt;head&gt;
 &lt;meta charset=&quot;utf-8&quot;&gt;
@@ -356,7 +387,7 @@ footer{font-size:12px;color:var(--muted-foreground);margin:9px 0 0}
 &lt;/head&gt;
 &lt;body&gt;
 &lt;main&gt;
-&lt;header&gt;&lt;h1&gt;Projeto 2 · Casa em L&lt;/h1&gt;&lt;p&gt;10 × 45 m · 4 quartos · Suíte com closet · Jardim lateral&lt;/p&gt;&lt;/header&gt;&lt;p class=&quot;text-small&quot; style=&quot;margin:0 0 8px&quot;&gt;Casa fechada: 117,1 m² · Galeria coberta: 22,0 m² · Gourmet: 9,5 m² · Garagem: 55,0 m². O orçamento da opção 1 permanece no projeto original.&lt;/p&gt;
+&lt;header&gt;&lt;h1&gt;Projeto 2 · Casa em L&lt;/h1&gt;&lt;p&gt;10 × 45 m · 4 quartos · Suíte com closet · Jardim lateral&lt;/p&gt;&lt;/header&gt;&lt;p class=&quot;text-small&quot; style=&quot;margin:0 0 8px&quot;&gt;Casa fechada: 140,0 m² · Galeria coberta: 14,0 m² · Gourmet: 9,4 m² · Garagem: 55,0 m². O orçamento da opção 1 permanece no projeto original.&lt;/p&gt;
 &lt;div id=&quot;casa3d-model&quot;&gt;
   &lt;style&gt;
     #casa3d-model{display:grid;gap:6px;color:var(--foreground);font-family:inherit}
@@ -370,6 +401,19 @@ footer{font-size:12px;color:var(--muted-foreground);margin:9px 0 0}
     #casa3d-model .model-zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:5px;background:var(--background);border-radius:8px;padding:5px}
     #casa3d-model .model-help{position:absolute;left:12px;bottom:12px;pointer-events:none;color:#293f44;background:#f8faf9de;border-radius:5px;padding:5px 8px;font-size:12px;max-width:calc(100% - 155px)}
     #casa3d-model .selection{min-height:1.5em}
+    #casa3d-model .room-visuals{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
+    #casa3d-model .room-visuals.with-photo{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+    #casa3d-model .room-photo{background:#fff;border:1px solid var(--border);border-radius:12px;padding:13px;min-width:0;display:grid;gap:10px}
+    #casa3d-model .room-photo[hidden]{display:none}
+    #casa3d-model .room-photo h2{margin:0;font-size:clamp(18px,2vw,23px);line-height:1.2;color:var(--foreground)}
+    #casa3d-model .photo-meta{font-size:13px;color:var(--muted-foreground);margin:0}
+    #casa3d-model .room-photo-image{width:100%;border-radius:8px;background-color:#e7ece8;background-repeat:no-repeat;background-position:center;background-size:cover;aspect-ratio:1.5;min-height:140px}
+    #casa3d-model .photo-modal{width:min(94vw,970px);max-width:94vw;max-height:94vh;border:1px solid var(--border);border-radius:12px;padding:14px;background:var(--background);color:var(--foreground)}
+    #casa3d-model .photo-modal::backdrop{background:rgba(15,25,25,.65)}
+    #casa3d-model .photo-modal-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px}
+    #casa3d-model .photo-modal .room-photo-image{max-height:74vh;min-height:0;}
+    #casa3d-model .photo-modal h2{font-size:18px;margin:0}
+    @media(max-width:850px){#casa3d-model .room-visuals.with-photo{grid-template-columns:minmax(0,1fr)}#casa3d-model .room-photo{padding:10px}}
     @media(max-width:550px){#casa3d-model .model-view{height:510px}#casa3d-model .model-help{font-size:11px}}
   &lt;/style&gt;
   &lt;div class=&quot;model-controls room-controls&quot; aria-label=&quot;Visualização por cômodo&quot;&gt;&lt;select class=&quot;form-select&quot; id=&quot;casa3d-room&quot; aria-label=&quot;Ambiente&quot;&gt;&lt;/select&gt;&lt;button type=&quot;button&quot; class=&quot;btn&quot; id=&quot;casa3d-focus&quot;&gt;Ampliar cômodo&lt;/button&gt;&lt;button type=&quot;button&quot; class=&quot;btn&quot; id=&quot;casa3d-top&quot;&gt;Vista superior&lt;/button&gt;&lt;button type=&quot;button&quot; class=&quot;btn&quot; id=&quot;casa3d-eye&quot;&gt;Vista interna&lt;/button&gt;&lt;button type=&quot;button&quot; class=&quot;btn&quot; id=&quot;casa3d-back&quot;&gt;Casa completa&lt;/button&gt;&lt;/div&gt;
@@ -391,8 +435,17 @@ footer{font-size:12px;color:var(--muted-foreground);margin:9px 0 0}
     &lt;label class=&quot;form-check&quot;&gt;&lt;input class=&quot;form-check-input&quot; id=&quot;casa3d-label&quot; type=&quot;checkbox&quot; checked&gt;&lt;span class=&quot;form-check-label&quot;&gt;Nomes e medidas&lt;/span&gt;&lt;/label&gt;
     &lt;label class=&quot;form-check&quot;&gt;&lt;input class=&quot;form-check-input&quot; id=&quot;casa3d-water&quot; type=&quot;checkbox&quot; checked&gt;&lt;span class=&quot;form-check-label&quot;&gt;Água&lt;/span&gt;&lt;/label&gt;
   &lt;/div&gt;
+  &lt;div id=&quot;casa3d-room-visuals&quot; class=&quot;room-visuals&quot;&gt;
   &lt;div class=&quot;model-view&quot; id=&quot;casa3d-view&quot;&gt;&lt;canvas id=&quot;casa3d-canvas&quot; role=&quot;img&quot; aria-label=&quot;Maquete tridimensional de casa térrea em terreno de 10 por 45 metros&quot;&gt;&lt;/canvas&gt;&lt;canvas class=&quot;model-labels&quot; id=&quot;casa3d-overlay&quot; aria-hidden=&quot;true&quot;&gt;&lt;/canvas&gt;&lt;div class=&quot;model-help&quot;&gt;Arraste para girar · roda para zoom · Shift + arraste para mover&lt;/div&gt;&lt;div class=&quot;model-zoom&quot;&gt;&lt;button class=&quot;btn&quot; type=&quot;button&quot; id=&quot;casa3d-minus&quot; aria-label=&quot;Reduzir zoom&quot;&gt;−&lt;/button&gt;&lt;button class=&quot;btn&quot; type=&quot;button&quot; id=&quot;casa3d-plus&quot; aria-label=&quot;Aumentar zoom&quot;&gt;+&lt;/button&gt;&lt;button class=&quot;btn&quot; type=&quot;button&quot; id=&quot;casa3d-fit&quot; aria-label=&quot;Enquadrar modelo&quot;&gt;⟲&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;
-  &lt;div class=&quot;selection text-small&quot; id=&quot;casa3d-info&quot; aria-live=&quot;polite&quot;&gt;Terreno: 450 m² · Casa fechada: 117,1 m² (área bruta) · Clique em um ambiente para ver as medidas.&lt;/div&gt;
+&lt;aside class=&quot;room-photo&quot; id=&quot;casa3d-photo-panel&quot; hidden aria-live=&quot;polite&quot;&gt;
+  &lt;div&gt;&lt;h2 id=&quot;casa3d-photo-title&quot;&gt;Visualização realista&lt;/h2&gt;&lt;p class=&quot;photo-meta&quot; id=&quot;casa3d-photo-dims&quot;&gt;&lt;/p&gt;&lt;/div&gt;
+  &lt;div class=&quot;room-photo-image&quot; id=&quot;casa3d-photo-image&quot; role=&quot;img&quot; aria-label=&quot;Perspectiva realista do ambiente&quot;&gt;&lt;/div&gt;
+  &lt;p class=&quot;photo-meta&quot; id=&quot;casa3d-photo-note&quot;&gt;Perspectiva ilustrativa; consulte a maquete para medidas.&lt;/p&gt;
+  &lt;button type=&quot;button&quot; class=&quot;btn&quot; id=&quot;casa3d-photo-open&quot;&gt;Ver foto ampliada&lt;/button&gt;
+&lt;/aside&gt;&lt;/div&gt;
+&lt;dialog id=&quot;casa3d-photo-modal&quot; class=&quot;photo-modal&quot;&gt;&lt;div class=&quot;photo-modal-top&quot;&gt;&lt;h2 id=&quot;casa3d-photo-modal-title&quot;&gt;Foto realista&lt;/h2&gt;&lt;button type=&quot;button&quot; class=&quot;btn&quot; id=&quot;casa3d-photo-close&quot;&gt;Fechar ✕&lt;/button&gt;&lt;/div&gt;&lt;div id=&quot;casa3d-photo-large&quot; class=&quot;room-photo-image&quot; role=&quot;img&quot;&gt;&lt;/div&gt;&lt;p class=&quot;photo-meta&quot; id=&quot;casa3d-photo-modal-dims&quot;&gt;&lt;/p&gt;&lt;/dialog&gt;
+  &lt;div class=&quot;selection text-small&quot; id=&quot;casa3d-info&quot; aria-live=&quot;polite&quot;&gt;Terreno: 450 m² · Casa fechada: 140,0 m² (área bruta) · Clique em um ambiente para ampliar a planta, ver as medidas e a foto realista.&lt;/div&gt;
+  &lt;script src=&quot;fotos-projeto-2.js?v=1&quot;&gt;&lt;/script&gt;
   &lt;script&gt;
   (()=&gt;{
     const root=document.getElementById(&#x27;casa3d-model&#x27;), cv=root.querySelector(&#x27;#casa3d-canvas&#x27;), overlay=root.querySelector(&#x27;#casa3d-overlay&#x27;), ctx=overlay.getContext(&#x27;2d&#x27;), view=root.querySelector(&#x27;#casa3d-view&#x27;);
@@ -410,55 +463,61 @@ footer{font-size:12px;color:var(--muted-foreground);margin:9px 0 0}
     // Site, actual ground and pool recess.
     box(-.12,-.12,-1.65,10.12,45.12,-1.49,&#x27;#aa9e8d&#x27;);
     const earth=&#x27;#cecdc0&#x27;;
-    floor(0,0,10,35.80,earth,0);floor(9,35.80,10,45,earth,0);floor(0,35.80,2.4,39.40,earth,0);floor(0,39.40,4.4,45,earth,0);floor(2.4,39.40,4.4,39.41,earth,0);floor(4.4,44.80,9,45,earth,0);
+    floor(0,0,10,35.80,earth,0);floor(0,35.80,3.2,45,earth,0);floor(9.8,35.80,10,39.40,earth,0);floor(7.8,39.40,10,45,earth,0);floor(3.2,44.80,7.8,45,earth,0);
     // Ground cut perimeter with vertical plinth faces.
     face([[0,0,-1.49],[10,0,-1.49],[10,0,0],[0,0,0]],&#x27;#c1b5a3&#x27;);face([[10,0,-1.49],[10,45,-1.49],[10,45,0],[10,0,0]],&#x27;#b8af9f&#x27;);face([[0,45,-1.49],[0,0,-1.49],[0,0,0],[0,45,0]],&#x27;#b8af9f&#x27;);face([[0,45,-1.49],[10,45,-1.49],[10,45,0],[0,45,0]],&#x27;#b8af9f&#x27;);
     floor(-1.7,-3.2,11.7,-.7,&#x27;#8d989a&#x27;,-.20);floor(-1.7,-.7,11.7,0,&#x27;#b7bcb8&#x27;,-.20);flat(-1.4,-2.83,11.4,-2.79,-.19,&#x27;#e6e1ca&#x27;);face([[.2,-1.5,-.20],[9.8,-1.5,-.20],[9.8,0,.035],[.2,0,.035]],&#x27;#b4b8b5&#x27;);
     floor(0,0,10,5.5,palette.concrete,.035,true);
-    // Side setbacks, open garden and interior floors.
+    // Side setbacks, exterior gallery, enlarged enclosed wing and garden.
     floor(.2,5.5,1.5,13.5,&#x27;#d2cec2&#x27;,.008,true);floor(8.5,5.5,9.8,32.6,&#x27;#d2cec2&#x27;,.008,true);
-    // The lawn fills the whole open left side from the social room to the back.
-    floor(.2,13.5,4.15,35.8,palette.grass,.022);
-    floor(4.15,32.6,9.8,35.8,palette.grass,.022);
-    // Grass around the unchanged L-shaped pool, avoiding its cutout and stone deck.
-    floor(.2,35.8,2.4,39.4,palette.grass,.022);floor(.2,39.4,4.4,44.8,palette.grass,.022);floor(9,35.8,9.8,44.8,palette.grass,.022);
+    floor(.2,13.5,3.2,35.8,palette.grass,.022);floor(3.2,32.6,9.8,35.8,palette.grass,.022);
+    floor(.2,35.8,3.2,44.8,palette.grass,.022);floor(7.8,39.4,9.8,44.8,palette.grass,.022);
     const rooms=[
       [&#x27;Escritório&#x27;,1.5,3.9,5.5,8.3,&#x27;#ede9e1&#x27;],[&#x27;Hall&#x27;,3.9,5.1,5.5,8.3,&#x27;#ede8df&#x27;],
       [&#x27;Lavabo&#x27;,5.1,6.6,5.5,7.1,&#x27;#dedad1&#x27;],[&#x27;Despensa&#x27;,5.1,6.6,7.1,8.3,&#x27;#e6e1d8&#x27;],
       [&#x27;Área de serviço&#x27;,6.6,8.5,5.5,8.3,&#x27;#ddded5&#x27;],
       [&#x27;Sala + cozinha&#x27;,1.5,8.5,8.3,13.5,&#x27;#eee6d8&#x27;],
-      [&#x27;Galeria coberta&#x27;,4.15,5.3,13.5,32.6,&#x27;#d9d1bf&#x27;],
-      [&#x27;Quarto 4&#x27;,5.3,8.5,13.5,16.8,&#x27;#e8e0d7&#x27;],
-      [&#x27;Banheiro comum&#x27;,5.3,8.5,16.8,18.8,&#x27;#dfdfd8&#x27;],
-      [&#x27;Quarto 3&#x27;,5.3,8.5,18.8,22.0,&#x27;#e8e0d7&#x27;],
-      [&#x27;Quarto 2&#x27;,5.3,8.5,22.0,25.3,&#x27;#e8e0d7&#x27;],
-      [&#x27;Banho da suíte&#x27;,5.3,8.5,25.3,27.4,&#x27;#dfdfd8&#x27;],
-      [&#x27;Closet&#x27;,5.3,8.5,27.4,29.1,&#x27;#e4d5bd&#x27;],
-      [&#x27;Suíte&#x27;,5.3,8.5,29.1,32.6,&#x27;#e8e0d7&#x27;],
-      [&#x27;Varanda gourmet&#x27;,1.5,4.15,13.5,17.1,&#x27;#d9d1bf&#x27;],
-      [&#x27;Gramado lateral&#x27;,.2,4.15,17.1,35.8,palette.grass],
-      [&#x27;Piscina principal&#x27;,5.2,8.2,36.6,44.1,palette.pool],
-      [&#x27;Prainha infantil&#x27;,3.2,5.2,36.6,38.6,palette.pool],
+      [&#x27;Galeria coberta&#x27;,3.2,4.1,17.1,32.6,&#x27;#d9d1bf&#x27;],
+      [&#x27;Corredor interno&#x27;,7.30,8.50,13.5,32.6,&#x27;#ede8df&#x27;],
+      [&#x27;Quarto 4&#x27;,4.1,7.3,13.5,16.8,&#x27;#e8e0d7&#x27;],
+      [&#x27;Banheiro comum&#x27;,4.1,7.3,16.8,18.8,&#x27;#dfdfd8&#x27;],
+      [&#x27;Quarto 3&#x27;,4.1,7.3,18.8,22.0,&#x27;#e8e0d7&#x27;],
+      [&#x27;Quarto 2&#x27;,4.1,7.3,22.0,25.3,&#x27;#e8e0d7&#x27;],
+      [&#x27;Banho da suíte&#x27;,4.1,7.3,25.3,27.4,&#x27;#dfdfd8&#x27;],
+      [&#x27;Closet&#x27;,4.1,7.3,27.4,29.1,&#x27;#e4d5bd&#x27;],
+      [&#x27;Suíte&#x27;,4.1,7.3,29.1,32.6,&#x27;#e8e0d7&#x27;],
+      [&#x27;Varanda gourmet&#x27;,1.5,4.1,13.5,17.1,&#x27;#d9d1bf&#x27;],
+      [&#x27;Gramado lateral&#x27;,.2,3.2,17.1,35.8,palette.grass],
+      [&#x27;Piscina principal&#x27;,4,7,36.6,44.1,palette.pool],
+      [&#x27;Prainha infantil&#x27;,7,9,36.6,38.6,palette.pool],
       [&#x27;Garagem&#x27;,0,10,0,5.5,palette.concrete]
     ];
-    rooms.slice(0,15).forEach(r=&gt;floor(r[1],r[3],r[2],r[4],r[5],.04,true));
-    // Left lawn is 3.95 m wide clear of the house/gallery; the rear house-to-water gap is 4m.
-    // Pool mirrored to right side when seen from street; moved to Y=36.60–44.10 (7.50m long), 4.00m from end of veranda Y=32.60.
-    // Deck: 0.80m front/sides, 0.70m rear, meeting the inner face of rear wall at Y=44.80.
-    const deck=palette.stone;[[2.4,35.8,9,36.6],[8.2,36.6,9,44.8],[2.4,36.6,3.2,39.4],[2.4,38.6,5.2,39.4],[4.4,39.4,5.2,44.1],[4.4,44.1,8.2,44.8]].forEach(r=&gt;floor(...r,deck,.04,true));
-    // Pool bottom and interior vertical walls; two levels.
-    floor(5.2,36.6,8.2,44.1,&#x27;#90c8d8&#x27;,-1.40,true);floor(3.2,36.6,5.2,38.6,&#x27;#a4dbe6&#x27;,-.40,true);
-    face([[8.2,36.6,0.04],[8.2,44.1,0.04],[8.2,44.1,-1.4],[8.2,36.6,-1.4]],&#x27;#92cddd&#x27;);face([[8.2,44.1,0.04],[5.2,44.1,0.04],[5.2,44.1,-1.4],[8.2,44.1,-1.4]],&#x27;#85bfd1&#x27;);face([[5.2,38.6,0.04],[5.2,44.1,0.04],[5.2,44.1,-1.4],[5.2,38.6,-1.4]],&#x27;#81c1d5&#x27;);face([[8.2,36.6,0.04],[5.2,36.6,0.04],[5.2,36.6,-1.4],[8.2,36.6,-1.4]],&#x27;#91cadd&#x27;);face([[5.2,36.6,0.04],[3.2,36.6,0.04],[3.2,36.6,-0.4],[5.2,36.6,-0.4]],&#x27;#a2d4de&#x27;);face([[3.2,36.6,0.04],[3.2,38.6,0.04],[3.2,38.6,-0.4],[3.2,36.6,-0.4]],&#x27;#9ed2df&#x27;);face([[3.2,38.6,0.04],[5.2,38.6,0.04],[5.2,38.6,-0.4],[3.2,38.6,-0.4]],&#x27;#9bd3e1&#x27;);face([[5.2,36.6,-0.4],[5.2,38.6,-0.4],[5.2,38.6,-1.4],[5.2,36.6,-1.4]],&#x27;#77b9cd&#x27;);
-    group=&#x27;water&#x27;;floor(5.2,36.6,8.2,44.1,&#x27;#4eb9d8&#x27;,-.075);floor(3.2,36.6,5.2,38.6,&#x27;#79d1e7&#x27;,-.075);for(let i=0;i&lt;12;i++){const y=36.95+i*.57, x=8.01-(i%3)*.31;flat(x-1.2,y,x,y+.026,-.073,&#x27;#9cddee&#x27;)}
+    rooms.slice(0,16).forEach(r=&gt;floor(r[1],r[3],r[2],r[4],r[5],.04,true));
+    // A 1.20m nominal internal corridor (approx. 0.99m net) runs along the right wall.
+    // L pool maintained 4m from the suite end, shallow wing to right toward boundary.
+    const deck=palette.stone;
+    [[3.2,35.8,9.8,36.6],[3.2,36.6,4,44.8],[9,36.6,9.8,39.4],[7,38.6,9.8,39.4],[7,39.4,7.8,44.1],[4,44.1,7.8,44.8]].forEach(r=&gt;floor(...r,deck,.04,true));
+    floor(4,36.6,7,44.1,&#x27;#90c8d8&#x27;,-1.40,true);floor(7,36.6,9,38.6,&#x27;#a4dbe6&#x27;,-.40,true);
+    face([[4,36.6,-1.4],[4,44.1,-1.4],[4,44.1,.04],[4,36.6,.04]],&#x27;#92cddd&#x27;);
+    face([[4,44.1,-1.4],[7,44.1,-1.4],[7,44.1,.04],[4,44.1,.04]],&#x27;#85bfd1&#x27;);
+    face([[7,38.6,-1.4],[7,44.1,-1.4],[7,44.1,.04],[7,38.6,.04]],&#x27;#81c1d5&#x27;);
+    face([[4,36.6,-1.4],[7,36.6,-1.4],[7,36.6,.04],[4,36.6,.04]],&#x27;#91cadd&#x27;);
+    face([[7,36.6,-.4],[9,36.6,-.4],[9,36.6,.04],[7,36.6,.04]],&#x27;#a2d4de&#x27;);
+    face([[9,36.6,-.4],[9,38.6,-.4],[9,38.6,.04],[9,36.6,.04]],&#x27;#9ed2df&#x27;);
+    face([[9,38.6,-.4],[7,38.6,-.4],[7,38.6,.04],[9,38.6,.04]],&#x27;#9bd3e1&#x27;);
+    face([[7,36.6,-1.4],[7,38.6,-1.4],[7,38.6,-.4],[7,36.6,-.4]],&#x27;#77b9cd&#x27;);
+    group=&#x27;water&#x27;;floor(4,36.6,7,44.1,&#x27;#4eb9d8&#x27;,-.075);floor(7,36.6,9,38.6,&#x27;#79d1e7&#x27;,-.075);
+    for(let i=0;i&lt;12;i++){const y=36.95+i*.57,x=4.2+(i%3)*.31;flat(x,y,x+1.2,y+.026,-.073,&#x27;#9cddee&#x27;)}
     // Partition walls with precisely located openings. All wall coordinates are centerline, except external faces.
     const wallDefs=[]; const door=(p,w=.8,h=2.1)=&gt;({p,w,s:0,h,k:&#x27;door&#x27;}), win=(p,w=1.5,s=1,h=1.2)=&gt;({p,w,s,h,k:&#x27;window&#x27;});
     function W(a,k,s,e,t,opens=[],ext=false){wallDefs.push({a,k,s,e,t,opens,ext})}
     W(&#x27;y&#x27;,5.5,1.5,8.5,.15,[door(4.5,.90),win(2.65,1.45),win(5.85,.60,1.8,.6),win(7.55,1.10,1.4,.8)],true);
     W(&#x27;x&#x27;,1.5,5.5,13.5,.15,[win(6.9,1.4),win(10.6,2.0)],true);
-    W(&#x27;x&#x27;,8.5,5.5,32.6,.15,[door(6.3),win(7.55,.70,2.2,.65),win(10.7,1.8),win(15.15,1.5),win(17.8,.60,1.8,.6),win(20.4,1.5),win(23.65,1.5),win(26.35,.60,1.8,.6),win(30.85,1.5)],true);
-    // Sliding glass from social area to the lawn/gourmet and door to the covered gallery.
-    W(&#x27;y&#x27;,13.5,1.5,5.3,.15,[{p:2.82,w:2.25,s:0,h:2.4,k:&#x27;slider&#x27;},door(4.72,.90)],true);
-    W(&#x27;y&#x27;,13.5,5.3,8.5,.12);
+    W(&#x27;x&#x27;,8.5,5.5,32.6,.15,[door(6.3),win(7.55,.70,2.2,.65),win(10.7,1.8),win(15.15,1.2),win(19.9,1.2),win(24.0,1.2),win(29.8,1.2)],true);
+    // Social room opens to lawn/terrace on left and directly into the enclosed corridor on its right.
+    W(&#x27;y&#x27;,13.5,1.5,4.1,.15,[{p:2.8,w:2.20,s:0,h:2.4,k:&#x27;slider&#x27;}],true);
+    W(&#x27;y&#x27;,13.5,4.1,7.30,.12);
+    W(&#x27;y&#x27;,13.5,7.30,8.50,.12,[{p:7.88,w:1.04,s:0,h:3,k:&#x27;open&#x27;}]);
     W(&#x27;x&#x27;,3.9,5.5,8.3,.12,[door(6.8)]);
     W(&#x27;x&#x27;,5.1,5.5,8.3,.12,[door(6.30,.70)]);
     W(&#x27;x&#x27;,6.6,5.5,8.3,.12);
@@ -467,13 +526,17 @@ footer{font-size:12px;color:var(--muted-foreground);margin:9px 0 0}
     W(&#x27;y&#x27;,8.3,3.9,5.1,.12,[{p:4.5,w:1.05,s:0,h:3,k:&#x27;open&#x27;}]);
     W(&#x27;y&#x27;,8.3,5.1,6.6,.12,[door(5.85,.70)]);
     W(&#x27;y&#x27;,8.3,6.6,8.5,.12,[door(7.35,.80)]);
-    // Room doors and garden-facing windows on the open roofed gallery.
-    W(&#x27;x&#x27;,5.3,13.5,32.6,.15,[door(14.10),win(15.65,1.30),door(17.25,.76),win(18.17,.55,1.8,.6),door(19.40),win(20.88,1.25),door(22.60),win(24.03,1.30),win(28.2,.6,1.8,.6),door(29.65,.90),win(31.22,1.35)],true);
-    [16.8,18.8,22,25.3].forEach(y=&gt;W(&#x27;y&#x27;,y,5.3,8.5,.12));
-    W(&#x27;y&#x27;,27.4,5.3,8.5,.12,[door(6.5,.80)]);
-    W(&#x27;y&#x27;,29.1,5.3,8.5,.12,[{p:6.5,w:.85,s:0,h:2.1,k:&#x27;open&#x27;}]);
-    W(&#x27;y&#x27;,32.6,5.3,8.5,.15,[{p:6.9,w:2.20,s:0,h:2.4,k:&#x27;slider&#x27;}],true);
-    function wall(w,H){const {a,k,s,e,t,opens,ext}=w;let lo=k-t/2,hi=k+t/2;if(ext){const low=(a===&#x27;x&#x27;?(k===1.5||k===5.3):k===5.5);lo=low?k:k-t;hi=low?k+t:k}
+    // Garden exterior: secondary doors are glass; bedrooms can also access the outside.
+    const glaze=(p,w=1.45)=&gt;({p,w,s:0,h:2.25,k:&#x27;slider&#x27;});
+    W(&#x27;x&#x27;,4.1,13.5,32.6,.15,[glaze(15.15),win(17.8,.60,1.8,.6),glaze(20.4),glaze(23.65),win(26.35,.60,1.8,.6),win(28.2,.6,1.8,.6),glaze(30.85,1.6)],true);
+    // Covered private indoor passage (separate from the exterior gallery).
+    W(&#x27;x&#x27;,7.30,13.5,32.6,.12,[door(14.10,.85),door(17.32,.80),door(19.4,.85),door(22.60,.85),door(29.70,.90)]);
+    [16.8,18.8,22,25.3].forEach(y=&gt;W(&#x27;y&#x27;,y,4.1,7.3,.12));
+    W(&#x27;y&#x27;,27.4,4.1,7.3,.12,[door(5.30,.80)]);
+    W(&#x27;y&#x27;,29.1,4.1,7.3,.12,[{p:5.30,w:.85,s:0,h:2.1,k:&#x27;open&#x27;}]);
+    W(&#x27;y&#x27;,32.6,4.1,7.3,.15,[{p:5.7,w:2.20,s:0,h:2.4,k:&#x27;slider&#x27;}],true);
+    W(&#x27;y&#x27;,32.6,7.3,8.5,.15,[win(7.9,.72,1.0,1.2)],true);
+    function wall(w,H){const {a,k,s,e,t,opens,ext}=w;let lo=k-t/2,hi=k+t/2;if(ext){const low=(a===&#x27;x&#x27;?(k===1.5||k===4.1):k===5.5);lo=low?k:k-t;hi=low?k+t:k}
       const make=(u,v,z1,z2,c)=&gt;{if(a===&#x27;x&#x27;)box(lo,u,z1,hi,v,z2,c);else box(u,lo,z1,v,hi,z2,c)};
       const sweep=[s,e];for(const o of opens){sweep.push(Math.max(s,o.p-o.w/2),Math.min(e,o.p+o.w/2))}sweep.sort((a,b)=&gt;a-b);const cc=ext?palette.white:palette.inside;
       for(let i=0;i&lt;sweep.length-1;i++){let u=sweep[i],v=sweep[i+1];if(v-u&lt;.0001)continue;let gaps=opens.filter(o=&gt;(u+v)/2&gt;o.p-o.w/2&amp;&amp;(u+v)/2&lt;o.p+o.w/2).map(o=&gt;[o.s,o.s+o.h]).sort((a,b)=&gt;a[0]-b[0]);let z=.04;for(const g of gaps){make(u,v,z,Math.min(H,g[0]),cc);z=Math.max(z,g[1])}make(u,v,z,H,cc)}
@@ -483,11 +546,11 @@ footer{font-size:12px;color:var(--muted-foreground);margin:9px 0 0}
     group=&#x27;cut&#x27;;wallDefs.forEach(w=&gt;wall(w,.53));group=&#x27;walls&#x27;;wallDefs.forEach(w=&gt;wall(w,3));
     // Garage and veranda columns and beams.
     group=&#x27;columns&#x27;;for(const x of [.20,9.8])for(const y of [.20,2.75,5.30])box(x-.10,y-.10,.04,x+.10,y+.10,2.8,palette.white);
-    // Posts for the open gallery and the compact gourmet veranda.
-    for(const y of [13.7,17.1,20.9,24.9,28.7,32.45])box(4.15-.09,y-.09,.04,4.15+.09,y+.09,3,palette.white);
-    box(4.06,13.5,2.83,4.24,32.6,3,palette.white);
-    for(const [x,y] of [[1.6,13.65],[1.6,16.95],[4.05,16.95]])box(x-.1,y-.1,.04,x+.1,y+.1,3,palette.white);
-    box(1.5,16.95,2.83,4.15,17.1,3,palette.white);
+    // Exterior veranda kept; the new interior corridor has full-height enclosing walls.
+    for(const y of [17.15,20.9,24.9,28.7,32.45])box(3.2-.09,y-.09,.04,3.2+.09,y+.09,3,palette.white);
+    box(3.11,17.1,2.83,3.29,32.6,3,palette.white);
+    for(const [x,y] of [[1.6,13.65],[1.6,16.95],[3.10,16.95]])box(x-.1,y-.1,.04,x+.1,y+.1,3,palette.white);
+    box(1.5,16.95,2.83,3.2,17.1,3,palette.white);
     for(const x of [.20,9.8])box(x-.1,.10,2.65,x+.1,5.4,2.8,palette.white);
     for(const y of [.20,5.30])box(.1,y-.1,2.65,9.9,y+.1,2.8,palette.white);
     // Roofs: exact pitch and eaves, continuous ridge over house and veranda. Ribs simulate terracotta roof tiles.
@@ -500,7 +563,7 @@ footer{font-size:12px;color:var(--muted-foreground);margin:9px 0 0}
       face([[a,hi,z-.12],[mid,hi,ridge-.12],[mid,hi,ridge],[a,hi,z]],palette.red);face([[mid,hi,ridge-.12],[b,hi,z-.12],[b,hi,z],[mid,hi,ridge]],palette.red);
       if(frontGable)face([[x1,y1,eave],[x2,y1,eave],[mid,y1,ridge]],palette.white);if(backGable)face([[x1,y2,eave],[mid,y2,ridge],[x2,y2,eave]],palette.white);
     }
-    group=&#x27;roof&#x27;;roof(1.5,8.5,5.5,13.5,4.05,3,.60,true,true);roof(4.15,8.5,13.5,32.6,3.6525,3,.45,false,true);roof(1.5,4.15,13.5,17.1,3.3975,3,.30,false,false);roof(0,10,0,5.50,4.30,2.80,0,false,false);
+    group=&#x27;roof&#x27;;roof(1.5,8.5,5.5,13.5,4.05,3,.60,true,true);roof(3.2,8.5,13.5,32.6,3.795,3,.45,false,true);roof(1.5,3.2,13.5,17.1,3.255,3,.30,false,false);roof(0,10,0,5.50,4.30,2.80,0,false,false);
     // Property boundaries and street gate.
     group=&#x27;boundary&#x27;;box(0,0,.03,.2,45,2.6,palette.wall);box(9.8,0,.03,10,45,2.6,palette.wall);box(.2,44.8,.03,9.8,45,2.6,palette.wall);box(0,0,0,.2,.2,2.6,palette.white);box(9.8,0,0,10,.2,2.6,palette.white);for(let x=.23;x&lt;9.77;x+=.16)box(x,.04,.06,x+.045,.12,2.36,&quot;#17191b&quot;);for(const z of [.06,1.18,2.34])box(.2,.035,z,9.8,.14,z+.06,&quot;#17191b&quot;);
     // Thin boundary outlines for cutaway.
@@ -608,15 +671,14 @@ footer{font-size:12px;color:var(--muted-foreground);margin:9px 0 0}
     toilet(5.92,5.70);sink(5.66,6.51,.70,.43);
     for(let z=.28;z&lt;1.85;z+=.48)box(5.27,7.25,z,5.65,8.12,z+.06,palette.wood2);
     box(7.65,5.75,.04,8.27,6.38,.89,&#x27;#eef0ed&#x27;);box(7.65,5.72,.16,8.27,5.75,.73,&#x27;#8aa0a8&#x27;);sink(6.79,7.51,.62,.56);cab(7.56,7.51,.69,.55);
-    // Bedrooms along the right wing.
-    bed(6.9,13.88,1.08,2.05);closet(7.73,15.97,.60,.63);box(6.36,14,.04,6.70,14.4,.49,palette.wood2);
-    toilet(7.82,17.00);sink(7.48,17.95,.67,.52);shower(5.50,17.75,1.18,.82);
-    bed(6.63,19.16,1.40,2.02);closet(7.73,21.19,.60,.63);
-    bed(6.78,22.32,1.22,2.02);closet(7.73,24.44,.60,.63);
-    // Master suite at rear; through-closet and bathroom accessed internally.
-    toilet(7.82,25.50);sink(7.33,26.37,.84,.55);shower(5.51,25.53,1.22,.84);
-    box(7.69,27.57,.05,8.32,28.97,2.16,palette.wood2);box(5.46,27.56,.05,5.87,28.95,2.10,palette.wood2);
-    bed(6.75,29.32,1.50,2.05);box(6.22,30.9,.04,6.62,31.30,.50,palette.wood2);box(8.07,30.90,.05,8.31,31.30,.49,palette.wood2);
+    // Bedroom furniture allows cross-room access through both garden and interior doors.
+    bed(5.42,14.32,1.08,2.05);closet(6.66,16.05,.48,.60);box(5.04,15.81,.04,5.37,16.21,.49,palette.wood2);
+    toilet(6.62,17.00);sink(6.28,17.95,.67,.52);shower(4.31,17.75,1.18,.82);
+    bed(5.43,19.63,1.40,2.02);closet(6.62,21.28,.49,.55);
+    bed(5.58,22.82,1.22,2.02);closet(6.63,24.58,.48,.55);
+    toilet(6.62,25.50);sink(6.13,26.37,.84,.55);shower(4.31,25.53,1.22,.84);
+    box(6.49,27.57,.05,7.12,28.97,2.16,palette.wood2);box(4.26,27.56,.05,4.67,28.95,2.10,palette.wood2);
+    bed(5.35,29.73,1.50,2.05);box(4.81,31.1,.04,5.17,31.48,.50,palette.wood2);box(6.89,31.05,.05,7.10,31.40,.49,palette.wood2);
     // Social room by the entrance, with lounge facing garden and kitchen to right.
     floor(1.78,9.08,4.55,12.15,&#x27;#d4d0c2&#x27;,.047);
     box(1.78,9.12,.05,2.76,11.73,.42,&#x27;#b3b7aa&#x27;);box(1.78,9.12,.42,2.76,11.73,.66,&#x27;#c1c4b9&#x27;);box(1.78,9.12,.36,1.98,11.73,1.03,&#x27;#a9ada1&#x27;);box(1.78,9.12,.36,2.76,9.32,.9,&#x27;#adb0a4&#x27;);box(1.78,11.53,.36,2.76,11.73,.9,&#x27;#adb0a4&#x27;);
@@ -636,18 +698,18 @@ table(5.30,12.05,2.15,.82);
     let gl=null, fallback=null, program=null, buffers={};try{gl=cv.getContext(&#x27;webgl&#x27;,{antialias:true,alpha:true,premultipliedAlpha:false})}catch(e){};
     if(gl){const vs=&#x27;attribute vec3 aPos;attribute vec3 aCol;uniform vec3 uRight,uUp,uDepth,uTarget;uniform vec2 uScale;varying vec3 vCol;void main(){vec3 p=aPos-uTarget;gl_Position=vec4(dot(p,uRight)*uScale.x,dot(p,uUp)*uScale.y,-dot(p,uDepth)/120.0,1.0);vCol=aCol;}&#x27;;const fs=&#x27;precision mediump float;varying vec3 vCol;void main(){gl_FragColor=vec4(vCol,1.0);}&#x27;;function sh(type,s){const v=gl.createShader(type);gl.shaderSource(v,s);gl.compileShader(v);if(!gl.getShaderParameter(v,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(v));return v}program=gl.createProgram();gl.attachShader(program,sh(gl.VERTEX_SHADER,vs));gl.attachShader(program,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);for(const [k,data] of Object.entries(meshes)){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);buffers[k]={b,n:data.length/6}}}else fallback=cv.getContext(&#x27;2d&#x27;);
     let az=50*Math.PI/180,el=77*Math.PI/180,target=[5.1,22.5,1.5],zoom=1,scale=1,baseScale=1,width=0,height=0,dpr=1,selected=null,active=&#x27;context&#x27;;
-    const presets={context:{az:-50,el:78,t:[5.1,22.5,1.5],span:[-5.9,-3.2,-1.65,16.2,46,7.41]},rearphoto:{az:180,el:24,t:[5,31.5,2.4],span:[-.3,24,-1.4,10.3,45,6.4]},sidephoto:{az:-55,el:66,t:[5,23,2.4],span:[-.5,5.5,0,10.5,45,6.4]},aerial:{az:58,el:57,t:[5,22.5,0],span:[-1.6,-3.2,-1.65,11.6,45,4.3]},plan:{az:0,el:90,t:[5,22.5,0],span:[0,-.4,-1.65,10,45,1]},front:{az:-22,el:13,t:[5,3.1,1.35],span:[0,-1.5,-.2,10,7.2,4.3]},pool:{az:160,el:30,t:[5,36.7,1],span:[.1,28.5,-1.4,9.9,45,4.3]},inside:{az:62,el:68,t:[5,19.05,0],span:[1.4,5.5,0,8.6,32.6,1.4]},suite:{az:14,el:82,t:[6.9,29,.35],span:[5.15,25.15,0,8.65,32.75,2.2]}};
+    const presets={context:{az:-50,el:78,t:[5.1,22.5,1.5],span:[-5.9,-3.2,-1.65,16.2,46,7.41]},rearphoto:{az:180,el:24,t:[5,31.5,2.4],span:[-.3,24,-1.4,10.3,45,6.4]},sidephoto:{az:-55,el:66,t:[5,23,2.4],span:[-.5,5.5,0,10.5,45,6.4]},aerial:{az:58,el:57,t:[5,22.5,0],span:[-1.6,-3.2,-1.65,11.6,45,4.3]},plan:{az:0,el:90,t:[5,22.5,0],span:[0,-.4,-1.65,10,45,1]},front:{az:-22,el:13,t:[5,3.1,1.35],span:[0,-1.5,-.2,10,7.2,4.3]},pool:{az:160,el:30,t:[5,36.7,1],span:[.1,28.5,-1.4,9.9,45,4.3]},inside:{az:62,el:68,t:[5,19.05,0],span:[1.4,5.5,0,8.6,32.6,1.4]},suite:{az:14,el:82,t:[5.7,29,.35],span:[3.95,25.15,0,7.45,32.75,2.2]}};
     function axes(){let r=[Math.cos(az),Math.sin(az),0],d=[Math.sin(az)*Math.cos(el),-Math.cos(az)*Math.cos(el),Math.sin(el)],u=cross(d,r);return {r,u,d}}
     function project(p){let {r,u,d}=axes(),q=sub(p,target);return [width/2+dot(q,r)*scale,height/2-dot(q,u)*scale,dot(q,d)]}
     function fit(){const {r,u}=axes(),p=presets[active].span;let maxX=0,maxY=0;for(const x of [p[0],p[3]])for(const y of [p[1],p[4]])for(const z of [p[2],p[5]]){let q=sub([x,y,z],target);maxX=Math.max(maxX,Math.abs(dot(q,r)));maxY=Math.max(maxY,Math.abs(dot(q,u)))}baseScale=Math.min((width-36)/(maxX*2),(height-58)/(maxY*2));scale=baseScale*zoom}
     function visible(){let v=[&#x27;base&#x27;,&#x27;furniture&#x27;,&#x27;cars&#x27;,&#x27;columns&#x27;,boundary.checked?&#x27;boundary&#x27;:&#x27;outline&#x27;,mode.value===&#x27;cut&#x27;?&#x27;cut&#x27;:&#x27;walls&#x27;];if(mode.value===&#x27;full&#x27;)v.push(&#x27;roof&#x27;);if(water.checked)v.push(&#x27;water&#x27;);if(neighbors.checked)v.push(&#x27;neighbors&#x27;);return v}
-    const short={&#x27;Galeria coberta&#x27;:&#x27;Galeria&#x27;,&#x27;Gramado lateral&#x27;:&#x27;Gramado&#x27;,&#x27;Banheiro comum&#x27;:&#x27;Banho&#x27;,&#x27;Banho da suíte&#x27;:&#x27;Banho suíte&#x27;,&#x27;Área de serviço&#x27;:&#x27;Serviço&#x27;,&#x27;Sala + cozinha&#x27;:&#x27;Sala / cozinha&#x27;,&#x27;Varanda gourmet&#x27;:&#x27;Gourmet&#x27;,&#x27;Piscina principal&#x27;:&#x27;Piscina&#x27;,&#x27;Prainha infantil&#x27;:&#x27;Kids&#x27;};
+    const short={&#x27;Galeria coberta&#x27;:&#x27;Galeria&#x27;,&#x27;Corredor interno&#x27;:&#x27;Corredor interno&#x27;,&#x27;Gramado lateral&#x27;:&#x27;Gramado&#x27;,&#x27;Banheiro comum&#x27;:&#x27;Banho&#x27;,&#x27;Banho da suíte&#x27;:&#x27;Banho suíte&#x27;,&#x27;Área de serviço&#x27;:&#x27;Serviço&#x27;,&#x27;Sala + cozinha&#x27;:&#x27;Sala / cozinha&#x27;,&#x27;Varanda gourmet&#x27;:&#x27;Gourmet&#x27;,&#x27;Piscina principal&#x27;:&#x27;Piscina&#x27;,&#x27;Prainha infantil&#x27;:&#x27;Kids&#x27;};
     function render(){if(!width||!height)return;scale=baseScale*zoom;const {r,u,d}=axes(),groups=visible();
       if(gl){gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);const U=(n,v)=&gt;gl.uniform3fv(gl.getUniformLocation(program,n),v);U(&#x27;uRight&#x27;,r);U(&#x27;uUp&#x27;,u);U(&#x27;uDepth&#x27;,d);U(&#x27;uTarget&#x27;,target);gl.uniform2f(gl.getUniformLocation(program,&#x27;uScale&#x27;),2*scale/width,2*scale/height);let ap=gl.getAttribLocation(program,&#x27;aPos&#x27;),ac=gl.getAttribLocation(program,&#x27;aCol&#x27;);gl.enableVertexAttribArray(ap);gl.enableVertexAttribArray(ac);for(const k of groups){let a=buffers[k];if(!a)continue;gl.bindBuffer(gl.ARRAY_BUFFER,a.b);gl.vertexAttribPointer(ap,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(ac,3,gl.FLOAT,false,24,12);gl.drawArrays(gl.TRIANGLES,0,a.n)}}else if(fallback){fallback.setTransform(dpr,0,0,dpr,0,0);fallback.clearRect(0,0,width,height);const fs=groups.flatMap(k=&gt;faces[k]||[]).map(f=&gt;({p:f.p.map(project),c:f.c})).sort((a,b)=&gt;a.p.reduce((s,v)=&gt;s+v[2],0)/a.p.length-b.p.reduce((s,v)=&gt;s+v[2],0)/b.p.length);for(const f of fs){fallback.beginPath();f.p.forEach((p,i)=&gt;i?fallback.lineTo(p[0],p[1]):fallback.moveTo(p[0],p[1]));fallback.closePath();fallback.fillStyle=&#x27;rgb(&#x27;+f.c.map(x=&gt;Math.round(x*255)).join(&#x27;,&#x27;)+&#x27;)&#x27;;fallback.fill()}}
       ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);let occupied=[];ctx.font=&#x27;500 11px system-ui,sans-serif&#x27;;ctx.textAlign=&#x27;center&#x27;;ctx.textBaseline=&#x27;middle&#x27;;
       if(selected&amp;&amp;mode.value!==&#x27;full&#x27;){const rr=selected, pts=[[rr[1],rr[3],.10],[rr[2],rr[3],.10],[rr[2],rr[4],.10],[rr[1],rr[4],.10]].map(project);ctx.beginPath();pts.forEach((p,i)=&gt;i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.strokeStyle=&#x27;#0b7285&#x27;;ctx.lineWidth=2;ctx.stroke()}
       if(names.checked&amp;&amp;el&gt;.45){const all=rooms.filter((r,i)=&gt;(!focused||r===focused)&amp;&amp;(mode.value!==&#x27;full&#x27;||r[0].includes(&#x27;Gramado&#x27;)||r[0].includes(&#x27;Piscina&#x27;)||r[0].includes(&#x27;Prainha&#x27;))&amp;&amp;(active!==&#x27;suite&#x27;||[&#x27;Suíte&#x27;,&#x27;Closet&#x27;,&#x27;Banho da suíte&#x27;].includes(r[0])));for(const room of all){if(room[0]===&#x27;Corredor&#x27;&amp;&amp;active!==&#x27;plan&#x27;&amp;&amp;zoom&lt;1.4)continue;const [label,x1,x2,y1,y2]=room;let z=(label===&#x27;Garagem&#x27;?.10:label.includes(&#x27;Piscina&#x27;)||label.includes(&#x27;infantil&#x27;)?.1:mode.value===&#x27;walls&#x27;&amp;&amp;y2&lt;=32.6?3.08:.72);if(label===&#x27;Garagem&#x27;)z=1.5;const [x,y]=project([(x1+x2)/2,(y1+y2)/2,z]),txt=short[label]||label;const fmt=v=&gt;v.toFixed(2).replace(&#x27;.&#x27;,&#x27;,&#x27;), measure=fmt(x2-x1)+&#x27; × &#x27;+fmt(y2-y1)+&#x27; m&#x27;;ctx.font=&#x27;500 9px system-ui,sans-serif&#x27;;let tw=Math.max(ctx.measureText(txt).width,ctx.measureText(measure).width)+6;if(x-tw/2&lt;6||x+tw/2&gt;width-6||y&lt;10||y&gt;height-32)continue;const b=[x-tw/2,y-11,x+tw/2,y+11];if(occupied.some(o=&gt;!(b[2]&lt;o[0]||b[0]&gt;o[2]||b[3]&lt;o[1]||b[1]&gt;o[3])))continue;occupied.push(b);ctx.fillStyle=&#x27;rgba(255,255,252,.91)&#x27;;ctx.beginPath();ctx.roundRect(b[0],b[1],tw,22,3);ctx.fill();ctx.fillStyle=&#x27;#293d40&#x27;;ctx.fillText(txt,x,y-5);ctx.font=&#x27;400 8px system-ui,sans-serif&#x27;;ctx.fillText(measure,x,y+5)}}
-      if(names.checked&amp;&amp;(active===&#x27;aerial&#x27;||active===&#x27;plan&#x27;||active===&#x27;pool&#x27;)){ctx.font=&#x27;500 9px system-ui,sans-serif&#x27;;const dim=(a,b,t)=&gt;{const p=project(a),q=project(b);ctx.strokeStyle=&#x27;#496268&#x27;;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();let mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;ctx.fillStyle=&#x27;#f3f6f4&#x27;;let tw=ctx.measureText(t).width+8;ctx.fillRect(mx-tw/2,my-8,tw,16);ctx.fillStyle=&#x27;#31474b&#x27;;ctx.fillText(t,mx,my)};dim([-.55,0,0],[-.55,45,0],&#x27;45,00 m&#x27;);dim([0,-.45,0],[10,-.45,0],&#x27;10,00 m&#x27;);dim([0,12,.15],[1.5,12,.15],&#x27;1,50 m*&#x27;);dim([8.5,12,.15],[10,12,.15],&#x27;1,50 m*&#x27;);dim([.2,23.2,.15],[4.15,23.2,.15],&#x27;3,95 m&#x27;);dim([4.15,23.2,.15],[5.3,23.2,.15],&#x27;1,15 m&#x27;);dim([2.2,32.6,.15],[2.2,36.6,.15],&#x27;4,00 m&#x27;);dim([4.75,44.1,.15],[4.75,44.8,.15],&#x27;0,70 m&#x27;);dim([8.2,36.6,.15],[8.2,44.1,.15],&#x27;7,50 m&#x27;);dim([5.2,44.45,.15],[8.2,44.45,.15],&#x27;3,00 m&#x27;);dim([3.2,36.25,.15],[5.2,36.25,.15],&#x27;2,00 m&#x27;);dim([2.9,36.6,.15],[2.9,38.6,.15],&#x27;2,00 m&#x27;);}
+      if(names.checked&amp;&amp;(active===&#x27;aerial&#x27;||active===&#x27;plan&#x27;||active===&#x27;pool&#x27;)){ctx.font=&#x27;500 9px system-ui,sans-serif&#x27;;const dim=(a,b,t)=&gt;{const p=project(a),q=project(b);ctx.strokeStyle=&#x27;#496268&#x27;;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();let mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;ctx.fillStyle=&#x27;#f3f6f4&#x27;;let tw=ctx.measureText(t).width+8;ctx.fillRect(mx-tw/2,my-8,tw,16);ctx.fillStyle=&#x27;#31474b&#x27;;ctx.fillText(t,mx,my)};dim([-.55,0,0],[-.55,45,0],&#x27;45,00 m&#x27;);dim([0,-.45,0],[10,-.45,0],&#x27;10,00 m&#x27;);dim([0,12,.15],[1.5,12,.15],&#x27;1,50 m*&#x27;);dim([8.5,12,.15],[10,12,.15],&#x27;1,50 m*&#x27;);dim([.2,23.2,.15],[3.2,23.2,.15],&#x27;3,00 m&#x27;);dim([7.3,23.2,.15],[8.5,23.2,.15],&#x27;1,20 m&#x27;);dim([2.2,32.6,.15],[2.2,36.6,.15],&#x27;4,00 m&#x27;);dim([4.75,44.1,.15],[4.75,44.8,.15],&#x27;0,70 m&#x27;);dim([4,36.6,.15],[4,44.1,.15],&#x27;7,50 m&#x27;);dim([4,44.45,.15],[7,44.45,.15],&#x27;3,00 m&#x27;);dim([7,36.25,.15],[9,36.25,.15],&#x27;2,00 m&#x27;);dim([9.35,36.6,.15],[9.35,38.6,.15],&#x27;2,00 m&#x27;);}
     }
     function resize(){let r=view.getBoundingClientRect();width=r.width;height=r.height;dpr=Math.min(devicePixelRatio||1,2);for(const c of [cv,overlay]){c.width=Math.round(width*dpr);c.height=Math.round(height*dpr)}fit();render()}
     function setView(k){active=k;let p=presets[k];az=p.az*Math.PI/180;el=p.el*Math.PI/180;target=[...p.t];zoom=1;
@@ -662,21 +724,30 @@ table(5.30,12.05,2.15,.82);
     let pointers=new Map(),moving=false,lastPinch=0,origin=null;function position(e){const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
     cv.style.cursor=&#x27;grab&#x27;;cv.addEventListener(&#x27;pointerdown&#x27;,e=&gt;{cv.setPointerCapture(e.pointerId);pointers.set(e.pointerId,position(e));origin=position(e);moving=false;cv.style.cursor=&#x27;grabbing&#x27;;if(pointers.size===2){let [a,b]=pointers.values();lastPinch=Math.hypot(a[0]-b[0],a[1]-b[1])}});
     cv.addEventListener(&#x27;pointermove&#x27;,e=&gt;{if(!pointers.has(e.pointerId))return;let p=position(e),q=pointers.get(e.pointerId),dx=p[0]-q[0],dy=p[1]-q[1];pointers.set(e.pointerId,p);if(Math.hypot(p[0]-origin[0],p[1]-origin[1])&gt;3)moving=true;if(pointers.size===2){let [a,b]=pointers.values();let now=Math.hypot(a[0]-b[0],a[1]-b[1]);if(lastPinch&gt;0)changeZoom(now/lastPinch);lastPinch=now;moving=true;return}if(e.shiftKey||e.buttons===2){let {r,u}=axes();target=target.map((v,i)=&gt;v-dx*r[i]/scale+dy*u[i]/scale)}else{az+=dx*.008;el=Math.max(.05,Math.min(Math.PI/2,el+dy*.008))}render()});
-    function selectRoom(p){if(mode.value===&#x27;full&#x27;)return;let {r,u,d}=axes();let q=target.map((v,i)=&gt;v+(p[0]-width/2)/scale*r[i]-(p[1]-height/2)/scale*u[i]);let k=(.05-q[2])/(d[2]||.001),point=q.map((v,i)=&gt;v+k*d[i]);selected=rooms.find(a=&gt;point[0]&gt;=a[1]&amp;&amp;point[0]&lt;=a[2]&amp;&amp;point[1]&gt;=a[3]&amp;&amp;point[1]&lt;=a[4])||null;if(selected){roomSelect.value=rooms.indexOf(selected);let [n,x1,x2,y1,y2]=selected,fmt=n=&gt;n.toLocaleString(&#x27;pt-BR&#x27;,{minimumFractionDigits:2,maximumFractionDigits:2});info.textContent=`${n} · ${fmt(x2-x1)} × ${fmt(y2-y1)} m · ${fmt((x2-x1)*(y2-y1))} m² (nominais)`}else info.textContent=&#x27;Terreno: 450 m² · Casa fechada: 117,1 m² (área bruta).&#x27;;render()}
+    function selectRoom(p){if(mode.value===&#x27;full&#x27;)return;let {r,u,d}=axes();let q=target.map((v,i)=&gt;v+(p[0]-width/2)/scale*r[i]-(p[1]-height/2)/scale*u[i]);let k=(.05-q[2])/(d[2]||.001),point=q.map((v,i)=&gt;v+k*d[i]);selected=rooms.find(a=&gt;point[0]&gt;=a[1]&amp;&amp;point[0]&lt;=a[2]&amp;&amp;point[1]&gt;=a[3]&amp;&amp;point[1]&lt;=a[4])||null;if(selected){roomSelect.value=rooms.indexOf(selected);let [n,x1,x2,y1,y2]=selected,fmt=n=&gt;n.toLocaleString(&#x27;pt-BR&#x27;,{minimumFractionDigits:2,maximumFractionDigits:2});info.textContent=`${n} · ${fmt(x2-x1)} × ${fmt(y2-y1)} m · ${fmt((x2-x1)*(y2-y1))} m² (nominais)`;if(!focused){openRoom(&#x27;orbit&#x27;);return}showRoomPhoto(selected)}else info.textContent=&#x27;Terreno: 450 m² · Casa fechada: 140,0 m² (área bruta).&#x27;;render()}
     cv.addEventListener(&#x27;pointerup&#x27;,e=&gt;{if(!moving&amp;&amp;pointers.size===1)selectRoom(position(e));pointers.delete(e.pointerId);lastPinch=0;cv.style.cursor=&#x27;grab&#x27;});cv.addEventListener(&#x27;pointercancel&#x27;,e=&gt;{pointers.delete(e.pointerId);lastPinch=0;cv.style.cursor=&#x27;grab&#x27;});cv.addEventListener(&#x27;contextmenu&#x27;,e=&gt;e.preventDefault());cv.addEventListener(&#x27;wheel&#x27;,e=&gt;{e.preventDefault();changeZoom(Math.exp(-e.deltaY*.0014))},{passive:false});
+    let currentPhoto=null, currentPhotoRoom=null;
+    const photoPanel=$(&#x27;photo-panel&#x27;), photoWrap=$(&#x27;room-visuals&#x27;), photoImg=$(&#x27;photo-image&#x27;), photoModal=$(&#x27;photo-modal&#x27;);
+    function fmtPhoto(n){return n.toLocaleString(&#x27;pt-BR&#x27;,{minimumFractionDigits:2,maximumFractionDigits:2})}
+    function paintPhoto(el,entry,room){el.setAttribute(&#x27;aria-label&#x27;,&#x27;Imagem ilustrativa de &#x27;+room[0]);el.style.aspectRatio=String(entry.ratio||1.5);el.style.backgroundImage=&#x27;url(&quot;&#x27;+entry.url+&#x27;&quot;)&#x27;;if(Number.isInteger(entry.tile)){el.style.backgroundSize=&#x27;200% 200%&#x27;;el.style.backgroundPosition=(entry.tile%2?&#x27;100%&#x27;:&#x27;0%&#x27;)+&#x27; &#x27;+(entry.tile&gt;=2?&#x27;100%&#x27;:&#x27;0%&#x27;)}else{el.style.backgroundSize=&#x27;cover&#x27;;el.style.backgroundPosition=&#x27;center&#x27;}}
+    function showRoomPhoto(r){const e=window.CASA_ROOM_PHOTOS?.[r[0]];if(!e){hideRoomPhoto();return}currentPhoto=e;currentPhotoRoom=r;const w=r[2]-r[1],l=r[4]-r[3];$(&#x27;photo-title&#x27;).textContent=r[0]+&#x27; · Foto realista&#x27;;$(&#x27;photo-dims&#x27;).textContent=fmtPhoto(w)+&#x27; × &#x27;+fmtPhoto(l)+&#x27; m · &#x27;+fmtPhoto(w*l)+&#x27; m² (nominais)&#x27;;$(&#x27;photo-note&#x27;).textContent=e.note||&#x27;Simulação realista do ambiente; mobiliário e acabamentos ilustrativos. Confira medidas na maquete.&#x27;;paintPhoto(photoImg,e,r);photoPanel.hidden=false;photoWrap.classList.add(&#x27;with-photo&#x27;);}
+    function hideRoomPhoto(){currentPhoto=null;currentPhotoRoom=null;photoPanel.hidden=true;photoWrap.classList.remove(&#x27;with-photo&#x27;);if(photoModal.open)photoModal.close()}
+    $(&#x27;photo-open&#x27;).onclick=()=&gt;{if(!currentPhoto||!currentPhotoRoom)return;paintPhoto($(&#x27;photo-large&#x27;),currentPhoto,currentPhotoRoom);$(&#x27;photo-modal-title&#x27;).textContent=currentPhotoRoom[0]+&#x27; · Foto realista&#x27;;$(&#x27;photo-modal-dims&#x27;).textContent=$(&#x27;photo-dims&#x27;).textContent;if(typeof photoModal.showModal===&#x27;function&#x27;)photoModal.showModal();else photoModal.setAttribute(&#x27;open&#x27;,&#x27;&#x27;)};
+    $(&#x27;photo-close&#x27;).onclick=()=&gt;{if(typeof photoModal.close===&#x27;function&#x27;)photoModal.close();else photoModal.removeAttribute(&#x27;open&#x27;)};
+    photoModal.addEventListener(&#x27;click&#x27;,e=&gt;{if(e.target===photoModal)photoModal.close()});
     let focused=null, focusStyle=&#x27;orbit&#x27;, focusGroups=[];
     const roomSelect=$(&#x27;room&#x27;); rooms.forEach((r,i)=&gt;{let o=document.createElement(&#x27;option&#x27;);o.value=i;o.textContent=r[0];roomSelect.appendChild(o)});
     function clipPoly(p,axis,limit,sign){let out=[];for(let i=0;i&lt;p.length;i++){let a=p[i],b=p[(i+1)%p.length],da=(a[axis]-limit)*sign,db=(b[axis]-limit)*sign;if(da&gt;=0)out.push(a);if((da&gt;=0)!=(db&gt;=0)){let t=da/(da-db);out.push(a.map((v,j)=&gt;v+(b[j]-v)*t))}}return out}
     function rebuildFocus(){if(!focused)return;let [n,x1,x2,y1,y2]=focused;focusGroups=[];for(const k of [&#x27;base&#x27;,&#x27;furniture&#x27;,&#x27;cars&#x27;,&#x27;columns&#x27;,&#x27;cut&#x27;,&#x27;walls&#x27;,&#x27;water&#x27;]){let key=&#x27;focus_&#x27;+k,fs=[],data=[];for(const f of faces[k]||[]){let p=f.p;for(const [a,l,sg] of [[0,x1-.08,1],[0,x2+.08,-1],[1,y1-.08,1],[1,y2+.08,-1]]){if(!p.length)break;p=clipPoly(p,a,l,sg)}if(p.length&lt;3)continue;let c=f.c;fs.push({p,c});for(let i=1;i&lt;p.length-1;i++)for(const v of [p[0],p[i],p[i+1]])data.push(...v,...c)}faces[key]=fs;if(gl){if(buffers[key])gl.deleteBuffer(buffers[key].b);let b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);buffers[key]={b,n:data.length/6}}focusGroups.push(key)}}
     const originalVisible=visible;visible=function(){if(!focused)return originalVisible();return focusGroups.filter(k=&gt;k!==&#x27;focus_&#x27;+(mode.value===&#x27;cut&#x27;?&#x27;walls&#x27;:&#x27;cut&#x27;)&amp;&amp;(water.checked||k!==&#x27;focus_water&#x27;))};
-    const originalSetView=setView;setView=function(k){if(k!==&#x27;room&#x27;){focused=null;selected=null}originalSetView(k)};
-    function openRoom(style){focused=rooms[Number(roomSelect.value)];selected=focused;focusStyle=style;let [n,x1,x2,y1,y2]=focused;presets.room={az:style===&#x27;top&#x27;?0:style===&#x27;eye&#x27;?0:45,el:style===&#x27;top&#x27;?90:style===&#x27;eye&#x27;?12:48,t:[(x1+x2)/2,(y1+y2)/2,style===&#x27;eye&#x27;?1.4:.65],span:[x1,y1,0,x2,y2,style===&#x27;top&#x27;?1:3]};rebuildFocus();setView(&#x27;room&#x27;);mode.value=style===&#x27;eye&#x27;?&#x27;walls&#x27;:&#x27;cut&#x27;;if(style===&#x27;eye&#x27;){names.checked=false;mode.value=&#x27;cut&#x27;;}info.textContent=n+&#x27; · &#x27;+(x2-x1).toFixed(2)+&#x27; × &#x27;+(y2-y1).toFixed(2)+&#x27; m · &#x27;+((x2-x1)*(y2-y1)).toFixed(2)+&#x27; m²&#x27;+(y1&gt;=5.5&amp;&amp;y2&lt;=32.6?&#x27; · Pé-direito 3,00 m&#x27;:&#x27;&#x27;);render()}
+    const originalSetView=setView;setView=function(k){if(k!==&#x27;room&#x27;){focused=null;selected=null;hideRoomPhoto()}originalSetView(k)};
+    function openRoom(style){focused=rooms[Number(roomSelect.value)];selected=focused;focusStyle=style;let [n,x1,x2,y1,y2]=focused;presets.room={az:style===&#x27;top&#x27;?0:style===&#x27;eye&#x27;?0:45,el:style===&#x27;top&#x27;?90:style===&#x27;eye&#x27;?12:48,t:[(x1+x2)/2,(y1+y2)/2,style===&#x27;eye&#x27;?1.4:.65],span:[x1,y1,0,x2,y2,style===&#x27;top&#x27;?1:3]};rebuildFocus();setView(&#x27;room&#x27;);mode.value=style===&#x27;eye&#x27;?&#x27;walls&#x27;:&#x27;cut&#x27;;if(style===&#x27;eye&#x27;){names.checked=false;mode.value=&#x27;cut&#x27;;}info.textContent=n+&#x27; · &#x27;+(x2-x1).toFixed(2)+&#x27; × &#x27;+(y2-y1).toFixed(2)+&#x27; m · &#x27;+((x2-x1)*(y2-y1)).toFixed(2)+&#x27; m²&#x27;+(y1&gt;=5.5&amp;&amp;y2&lt;=32.6?&#x27; · Pé-direito 3,00 m&#x27;:&#x27;&#x27;);showRoomPhoto(focused);render()}
     $(&#x27;focus&#x27;).onclick=()=&gt;openRoom(&#x27;orbit&#x27;);$(&#x27;top&#x27;).onclick=()=&gt;openRoom(&#x27;top&#x27;);$(&#x27;eye&#x27;).onclick=()=&gt;openRoom(&#x27;eye&#x27;);$(&#x27;back&#x27;).onclick=()=&gt;setView(&#x27;plan&#x27;);roomSelect.onchange=()=&gt;openRoom(&#x27;orbit&#x27;);cv.addEventListener(&#x27;dblclick&#x27;,()=&gt;{if(selected){roomSelect.value=rooms.indexOf(selected);openRoom(&#x27;orbit&#x27;)}});
     new ResizeObserver(resize).observe(view);resize();setView(&#x27;context&#x27;);
   })();
   &lt;/script&gt;
 &lt;/div&gt;
-&lt;footer&gt;Projeto 2 · estudo conceitual. Galeria voltada para o jardim, sem fechamento lateral. Medidas nominais, antes do desconto da espessura das paredes. *Recuos medidos até a divisa. Entorno reconstruído das fotos: volumes e alturas aproximados; níveis do terreno dependem de levantamento. Não é um projeto executivo.&lt;/footer&gt;
+&lt;footer&gt;Projeto 2 · estudo conceitual. Corredor interno de 1,20 m nominal (aprox. 1,0 m livre), conectado à cozinha. Galeria externa preservada. Medidas nominais, antes do desconto da espessura das paredes. *Recuos medidos até a divisa. Entorno reconstruído das fotos: volumes e alturas aproximados; níveis do terreno dependem de levantamento. Não é um projeto executivo.&lt;/footer&gt;
 &lt;/main&gt;
 &lt;/body&gt;
 &lt;/html&gt;
@@ -685,9 +756,11 @@ table(5.30,12.05,2.15,.82);
 <script>
 (()=>{const a=document.getElementById("pick-p1"),b=document.getElementById("pick-p2"),p1=document.getElementById("project1"),p2=document.getElementById("project2"),f=document.getElementById("project2-frame");
 function choose(i){const second=i===2;p1.hidden=second;p2.hidden=!second;a.classList.toggle('btn-primary',!second);b.classList.toggle('btn-primary',second);a.setAttribute('aria-pressed',String(!second));b.setAttribute('aria-pressed',String(second));if(second&&!f.hasAttribute('srcdoc'))f.srcdoc=f.dataset.srcdoc;try{history.replaceState(null,'',second?'#projeto-2':'#projeto-1')}catch(e){}}
+f.addEventListener('load',()=>{try{const doc=f.contentDocument;if(!doc?.body||!f.hasAttribute('srcdoc'))return;const adjust=()=>{const h=Math.max(720,Math.ceil(doc.body.getBoundingClientRect().height)+12);if(Math.abs(f.clientHeight-h)>2)f.style.height=h+'px'};new ResizeObserver(adjust).observe(doc.body);adjust()}catch(e){}});
 a.onclick=()=>choose(1);b.onclick=()=>choose(2);choose(location.hash==='#projeto-2'?2:1);
 })();
 </script></main>
 </body>
 </html>
+
 
